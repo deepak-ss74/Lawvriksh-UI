@@ -200,6 +200,7 @@ export default function App() {
   const [allMattersViewMode, setAllMattersViewMode] = useState<'grid' | 'table'>('grid')
   const [overviewInput, setOverviewInput] = useState('')
   const [matterHubTab, setMatterHubTab] = useState<'chats' | 'overview' | 'sources'>('chats')
+  const [matterOverviewOnly, setMatterOverviewOnly] = useState(false)
   const [query, setQuery] = useState('')
   const [composerMode, setComposerMode] = useState<'ask' | 'draft'>('ask')
   const [researchMode, setResearchMode] = useState(false)
@@ -234,6 +235,9 @@ export default function App() {
   const [drawerDocTab, setDrawerDocTab] = useState<'case-record' | 'chat-attachment'>('case-record')
   const [matter, setMatter] = useState('Asterix Precision Castings')
   const [floatingDockExpanded, setFloatingDockExpanded] = useState(false)
+  const [pinnedDockTools, setPinnedDockTools] = useState<string[]>(['Tabular review', 'Notes'])
+  const [rightChatPanelOpen, setRightChatPanelOpen] = useState(false)
+  const [rightChatHistoryOpen, setRightChatHistoryOpen] = useState(false)
   const [floatingDiscoveryOpen, setFloatingDiscoveryOpen] = useState(false)
   const [dockMinimized, setDockMinimized] = useState(false)
   const [dockMatter, setDockMatter] = useState<string | null>(null)
@@ -243,6 +247,7 @@ export default function App() {
   const [dockBallPhase, setDockBallPhase] = useState<'open' | 'ball' | 'traveling'>('open')
   const [dockDragPos, setDockDragPos] = useState<{ x: number; y: number } | null>(null)
   const [snapTarget, setSnapTarget] = useState<'right' | 'bottom' | null>(null)
+  const [snapRightSlot, setSnapRightSlot] = useState<'upper' | 'middle' | 'bottom'>('middle')
   const [erpModalOpen, setErpModalOpen] = useState(false)
   const [erpTimeModalOpen, setErpTimeModalOpen] = useState(false)
   const [erpConnected, setErpConnected] = useState(false)
@@ -363,6 +368,13 @@ export default function App() {
         setSnapTarget('bottom')
       } else {
         setSnapTarget('right')
+        if (y < winH * 0.38) {
+          setSnapRightSlot('upper')
+        } else if (y > winH * 0.62) {
+          setSnapRightSlot('bottom')
+        } else {
+          setSnapRightSlot('middle')
+        }
       }
     }
 
@@ -372,7 +384,7 @@ export default function App() {
 
       if (!moved) {
         if (activeFloatingMatter) {
-          openMatterOverview(activeFloatingMatter)
+          openMatterOverview(activeFloatingMatter, 'overview', true)
         }
         return
       }
@@ -556,6 +568,9 @@ export default function App() {
   )
   const isLibraryWorkspace = activeTool === 'Global library'
   const isMatterDocsWorkspace = activeTool === 'Documents'
+  const isSideChatTool = ['Overview', 'Case mapping', 'Chronology', 'Tabular review', 'Notes', 'Hearing prep', 'Drafts'].includes(activeTool)
+  const hasActiveConversation = Boolean(submittedQuery || activeChat)
+  const showRightChatPanel = isSideChatTool && rightChatPanelOpen
   const isNotesWorkspace = activeTool === 'Notes'
   const isHomeWorkspace = activeTool === 'Ask LawVriksh'
   const isOverviewWorkspace = activeTool === 'Overview'
@@ -729,7 +744,9 @@ export default function App() {
     setChats((current) => [newChat, ...current])
     setActiveChat(id)
     setNewChatFiles([])
-    setActiveTool('Ask LawVriksh')
+    if (!['Overview', 'Case mapping', 'Chronology', 'Tabular review', 'Notes', 'Hearing prep', 'Drafts'].includes(activeTool)) {
+      setActiveTool('Ask LawVriksh')
+    }
   }
   const availableMatterFolders = useMemo(() => {
     const list = ['Asterix Precision Castings', 'Aarohan GridTech Solutions', 'Mobilox Innovations']
@@ -849,7 +866,9 @@ export default function App() {
   }
 
   function startNewChat() {
-    setActiveTool('Ask LawVriksh')
+    if (!rightChatHistoryOpen) {
+      setActiveTool('Ask LawVriksh')
+    }
     setActiveChat('')
     setSubmittedQuery('')
     setQuery('')
@@ -865,11 +884,14 @@ export default function App() {
     setPendingMatterTool('')
     setExpandedMatter('')
     setSidebarOpen(false)
+    setRightChatHistoryOpen(false)
     window.setTimeout(() => document.querySelector<HTMLTextAreaElement>('#legal-query')?.focus(), 0)
   }
 
   function createMatterChat(matterName: string) {
-    setActiveTool('Ask LawVriksh')
+    if (!rightChatHistoryOpen) {
+      setActiveTool('Ask LawVriksh')
+    }
     const id = `chat-${Date.now()}`
     setChats((current) => [
       { id, title: 'New matter chat', time: 'Now', matter: matterName, updatedAt: Date.now() },
@@ -882,6 +904,7 @@ export default function App() {
     setQuery('')
     setMatterActions('')
     setSidebarOpen(false)
+    setRightChatHistoryOpen(false)
     window.setTimeout(() => document.querySelector<HTMLTextAreaElement>('#legal-query')?.focus(), 0)
   }
 
@@ -908,7 +931,9 @@ export default function App() {
   }
 
   function selectChat(chat: MatterChat) {
-    setActiveTool('Ask LawVriksh')
+    if (!rightChatHistoryOpen) {
+      setActiveTool('Ask LawVriksh')
+    }
     setActiveChat(chat.id)
     setSubmittedQuery(chat.query || chat.title)
     setMatter(chat.matter)
@@ -917,6 +942,7 @@ export default function App() {
     setChatActions('')
     setHeaderMenuOpen(false)
     setSidebarOpen(false)
+    setRightChatHistoryOpen(false)
   }
 
   function openMatterChatContext(matterName: string) {
@@ -934,11 +960,17 @@ export default function App() {
 
   const matterClickTimerRef = useRef<{ [key: string]: NodeJS.Timeout | null }>({})
 
-  function openMatterOverview(matterName: string, initialTab: 'chats' | 'overview' | 'sources' = 'chats') {
+  function openMatterOverview(
+    matterName: string,
+    initialTab: 'chats' | 'overview' | 'sources' = 'chats',
+    overviewOnly = false,
+  ) {
     setMatter(matterName)
     setExpandedMatter(matterName)
     setActiveTool('Overview')
-    setMatterHubTab(initialTab)
+    setMatterHubTab(overviewOnly ? 'overview' : initialTab)
+    setMatterOverviewOnly(overviewOnly)
+    setRightChatPanelOpen(Boolean(submittedQuery || activeChat))
     setMatterActions('')
     setSidebarOpen(false)
     setMatterMenuOpen(false)
@@ -1029,11 +1061,14 @@ export default function App() {
     if (tool.title === 'Documents') {
       setFileScope('matter')
       setDrawerOpen(false)
-    } else if (tool.title === 'Overview') {
-      setDrawerOpen(false)
-    } else if (tool.prompt && !['Case mapping', 'Chronology', 'Notes', 'Overview'].includes(tool.title)) {
-      if (!query.trim()) {
-        useSuggestion(tool.prompt)
+    } else {
+      setRightChatPanelOpen(Boolean(submittedQuery || activeChat))
+      if (tool.title === 'Overview') {
+        setDrawerOpen(false)
+      } else if (tool.prompt && !['Case mapping', 'Chronology', 'Notes', 'Overview'].includes(tool.title)) {
+        if (!query.trim() && !submittedQuery) {
+          useSuggestion(tool.prompt)
+        }
       }
     }
     setMatterMoreOpen(false)
@@ -1117,580 +1152,8 @@ export default function App() {
 
 
 
-  return (
-    <div className="app-shell">
-      {sidebarOpen && <button aria-label="Close menu" className="mobile-scrim" onClick={() => setSidebarOpen(false)} />}
-
-      <header
-        className={`app-header ${(isHomeWorkspace || isLibraryWorkspace) && !sidebarCollapsed ? 'has-sidebar' : 'without-sidebar'} ${isResizing ? 'is-resizing' : ''}`}
-        style={{
-          '--matter-offset': sidebarCollapsed ? '180px' : `${sidebarWidth + 72}px`,
-        } as React.CSSProperties}
-      >
-        <button
-          type="button"
-          className="header-brand-btn"
-          onClick={goHome}
-          title="LawVriksh Home"
-        >
-          <span className="header-brand-text">Law<span>Vriksh</span></span>
-        </button>
-
-        {sidebarCollapsed && isHomeWorkspace && (
-          <span className="header-divider collapsed-divider" style={{ left: '120px' }} />
-        )}
-
-        {isHomeWorkspace || isLibraryWorkspace ? (
-          <button
-            aria-label={sidebarCollapsed ? 'Expand sidebar (⌘B)' : 'Collapse sidebar (⌘B)'}
-            className={`icon-button header-sidebar-toggle ${sidebarCollapsed ? 'is-collapsed' : ''}`}
-            onClick={toggleSidebar}
-            style={{
-              left: sidebarCollapsed ? '132px' : `${58 + sidebarWidth - 44}px`,
-              transition: isResizing ? 'none' : 'left 220ms ease, background 0.15s ease, transform 0.15s ease, border-color 0.15s ease',
-            }}
-            title={sidebarCollapsed ? 'Expand sidebar (⌘B)' : 'Collapse sidebar (⌘B)'}
-          >
-            <Icon name={sidebarCollapsed ? 'sidebar-collapsed' : 'sidebar-toggle'} size={18} />
-          </button>
-        ) : (
-          <button
-            aria-label="Return to chat"
-            className="icon-button header-home-button"
-            onClick={goHome}
-            style={{
-              left: '132px',
-            }}
-            title="Return to chat"
-          >
-            <Icon name="home" size={18} />
-          </button>
-        )}
-
-        <div className="header-matter-center">
-          {currentChat && (
-            <div className="header-chat-menu-wrap">
-              <button
-                className={`header-chat-menu-trigger ${headerMenuOpen ? 'is-open' : ''}`}
-                onClick={() => setHeaderMenuOpen(!headerMenuOpen)}
-                title="Conversation options"
-                type="button"
-              >
-                {currentChat.matter && currentChat.matter !== 'No matter — general query' && (
-                  <span className="header-chat-folder-icon">
-                    <Icon name={matterIcons[currentChat.matter] || 'folder'} size={15} />
-                  </span>
-                )}
-                <span className="header-chat-title-text">
-                  {currentChat.title}
-                </span>
-                <span className="header-chat-chevron">
-                  <Icon name="chevron" size={13} />
-                </span>
-              </button>
-
-              {headerMenuOpen && (
-                <>
-                  <div className="header-chat-menu-backdrop" onClick={() => setHeaderMenuOpen(false)} />
-                  <div className="header-chat-dropdown">
-                    <button
-                      className="header-dropdown-item"
-                      onClick={() => {
-                        renameChat(currentChat)
-                        setHeaderMenuOpen(false)
-                      }}
-                      type="button"
-                    >
-                      <span className="dropdown-item-left">
-                        <Icon name="note" size={14} />
-                        <span>Rename</span>
-                      </span>
-                      <kbd className="dropdown-item-kbd">⌥⌘R</kbd>
-                    </button>
-
-                    <button
-                      className="header-dropdown-item"
-                      onClick={() => {
-                        setChats((current) =>
-                          current.map((item) =>
-                            item.id === currentChat.id
-                              ? { ...item, pinned: !item.pinned, time: 'Now', updatedAt: Date.now() }
-                              : item
-                          )
-                        )
-                        setHeaderMenuOpen(false)
-                      }}
-                      type="button"
-                    >
-                      <span className="dropdown-item-left">
-                        <Icon name="pin" size={14} />
-                        <span>{currentChat.pinned ? 'Unpin chat' : 'Pin chat'}</span>
-                      </span>
-                      <kbd className="dropdown-item-kbd">⌥⌘P</kbd>
-                    </button>
-
-                    <button
-                      className="header-dropdown-item"
-                      onClick={() => {
-                        window.alert('Chat permissions locked to read-only.')
-                        setHeaderMenuOpen(false)
-                      }}
-                      type="button"
-                    >
-                      <span className="dropdown-item-left">
-                        <Icon name="lock" size={14} />
-                        <span>Lock chat</span>
-                      </span>
-                    </button>
-
-                    <div className="header-dropdown-divider" />
-
-                    <button
-                      className="header-dropdown-item"
-                      onClick={() => {
-                        navigator.clipboard?.writeText(window.location.href)
-                        window.alert('Conversation link copied to clipboard')
-                        setHeaderMenuOpen(false)
-                      }}
-                      type="button"
-                    >
-                      <span className="dropdown-item-left">
-                        <Icon name="globe" size={14} />
-                        <span>Open on lawvriksh.com</span>
-                      </span>
-                    </button>
-
-                    <div className="header-dropdown-divider" />
-
-                    <button
-                      className="header-dropdown-item"
-                      onClick={() => {
-                        setChats((current) => current.filter((item) => item.id !== currentChat.id))
-                        startNewChat()
-                        setHeaderMenuOpen(false)
-                      }}
-                      type="button"
-                    >
-                      <span className="dropdown-item-left">
-                        <Icon name="file" size={14} />
-                        <span>Archive</span>
-                      </span>
-                      <kbd className="dropdown-item-kbd">⇧⌘A</kbd>
-                    </button>
-
-                    <button
-                      className="header-dropdown-item is-danger"
-                      onClick={() => {
-                        if (window.confirm(`Delete conversation "${currentChat.title}"?`)) {
-                          setChats((current) => current.filter((item) => item.id !== currentChat.id))
-                          startNewChat()
-                          setHeaderMenuOpen(false)
-                        }
-                      }}
-                      type="button"
-                    >
-                      <span className="dropdown-item-left">
-                        <Icon name="trash" size={14} />
-                        <span>Delete</span>
-                      </span>
-                    </button>
-
-                    <div className="header-dropdown-divider" />
-
-                    {currentChat.matter && currentChat.matter !== 'No matter — general query' ? (
-                      <>
-                        <div className="header-dropdown-section-label">
-                          {currentChat.matter}
-                        </div>
-                        <button
-                          className="header-dropdown-item"
-                          onClick={() => {
-                            moveChat(currentChat)
-                            setHeaderMenuOpen(false)
-                          }}
-                          type="button"
-                        >
-                          <span className="dropdown-item-left">
-                            <Icon name="folder" size={14} />
-                            <span>Move to project</span>
-                          </span>
-                          <Icon name="chevron-right" size={13} />
-                        </button>
-                        <button
-                          className="header-dropdown-item"
-                          onClick={() => {
-                            setChats((current) =>
-                              current.map((item) =>
-                                item.id === currentChat.id
-                                  ? { ...item, matter: 'No matter — general query', updatedAt: Date.now() }
-                                  : item
-                              )
-                            )
-                            setMatter('No matter — general query')
-                            setHeaderMenuOpen(false)
-                          }}
-                          type="button"
-                        >
-                          <span className="dropdown-item-left">
-                            <Icon name="close" size={14} />
-                            <span>Remove from project</span>
-                          </span>
-                        </button>
-                      </>
-                    ) : (
-                      <button
-                        className="header-dropdown-item"
-                        onClick={() => {
-                          moveChat(currentChat)
-                          setHeaderMenuOpen(false)
-                        }}
-                        type="button"
-                      >
-                        <span className="dropdown-item-left">
-                          <Icon name="folder" size={14} />
-                          <span>Move to project</span>
-                        </span>
-                        <Icon name="chevron-right" size={13} />
-                      </button>
-                    )}
-                  </div>
-                </>
-              )}
-            </div>
-          )}
-        </div>
-
-        <div className="app-header-actions">
-          <button
-            className="files-button"
-            onClick={() => setErpModalOpen(true)}
-            title={erpConnected ? `Connected to ${erpUrl}` : 'Connect your firm or court ERP'}
-            type="button"
-          >
-            <Icon name="globe" size={16} />
-            <span>{erpConnected ? 'ERP Synced' : 'Connect ERP'}</span>
-            {erpConnected && (
-              <b className="has-files">{Object.keys(erpMattersMap).length}</b>
-            )}
-          </button>
-          <button
-            aria-label={`Files in current conversation (${currentChatFiles.length})`}
-            className="files-button"
-            onClick={() => {
-              setFileScope('in-chat')
-              setDrawerOpen(true)
-            }}
-            title={activeChat ? `${currentChatFiles.length} files used in this conversation` : 'New conversation: 0 files in this chat'}
-            type="button"
-          >
-            <Icon name="folder" size={17} />
-            <span>Files</span>
-            <b className={currentChatFiles.length === 0 ? 'is-zero' : 'has-files'}>{currentChatFiles.length}</b>
-          </button>
-        </div>
-      </header>
-
-      <nav aria-label="Workspace shortcuts" className="utility-rail">
-        <div className="rail-actions rail-global-actions">
-          <button
-            className={isHomeWorkspace ? 'active' : ''}
-            data-tooltip="Chat home"
-            onClick={goHome}
-          >
-            <Icon name="home" />
-          </button>
-          <button
-            className={activeTool === 'All Matters' ? 'active' : ''}
-            data-tooltip="All Matters"
-            onClick={openAllMatters}
-          >
-            <Icon name="briefcase" />
-          </button>
-          <button className={activeTool === 'Global library' ? 'active' : ''} data-tooltip="Global library" onClick={() => openLibrary('global')}>
-            <Icon name="library" />
-          </button>
-          <button className={activeTool === 'Playbooks' ? 'active' : ''} data-tooltip="Global playbooks" onClick={openPlaybooks}>
-            <Icon name="scale" />
-          </button>
-          <button className={activeTool === 'Notes' ? 'active' : ''} data-tooltip="Saved notes" onClick={() => openTool(matterTools[6])}>
-            <Icon name="note" />
-          </button>
-        </div>
-        <div className="rail-footer">
-          <div className="rail-theme-wrap">
-            <button
-              aria-expanded={themeMenuOpen}
-              className={`rail-theme-btn ${themeMenuOpen ? 'active' : ''}`}
-              data-tooltip={`Theme: ${themeMode === 'system' ? `System (${resolvedTheme})` : themeMode}`}
-              onClick={() => {
-                setThemeMenuOpen(!themeMenuOpen)
-                setProfileMenuOpen(false)
-              }}
-              type="button"
-            >
-              <Icon
-                name={themeMode === 'light' ? 'sun' : themeMode === 'dark' ? 'moon' : 'monitor'}
-                size={18}
-              />
-            </button>
-            {themeMenuOpen && (
-              <div className="rail-theme-menu" role="menu">
-                <div className="rail-theme-menu-title">Appearance</div>
-                <button
-                  className={themeMode === 'light' ? 'active' : ''}
-                  onClick={() => {
-                    setThemeMode('light')
-                    setThemeMenuOpen(false)
-                  }}
-                  role="menuitem"
-                  type="button"
-                >
-                  <Icon name="sun" size={16} />
-                  <span>Light</span>
-                  {themeMode === 'light' && <span className="theme-check">✓</span>}
-                </button>
-                <button
-                  className={themeMode === 'dark' ? 'active' : ''}
-                  onClick={() => {
-                    setThemeMode('dark')
-                    setThemeMenuOpen(false)
-                  }}
-                  role="menuitem"
-                  type="button"
-                >
-                  <Icon name="moon" size={16} />
-                  <span>Dark</span>
-                  {themeMode === 'dark' && <span className="theme-check">✓</span>}
-                </button>
-                <button
-                  className={themeMode === 'system' ? 'active' : ''}
-                  onClick={() => {
-                    setThemeMode('system')
-                    setThemeMenuOpen(false)
-                  }}
-                  role="menuitem"
-                  type="button"
-                >
-                  <Icon name="monitor" size={16} />
-                  <span>System ({systemPrefersDark ? 'Dark' : 'Light'})</span>
-                  {themeMode === 'system' && <span className="theme-check">✓</span>}
-                </button>
-              </div>
-            )}
-          </div>
-
-          <div className="ai-usage-wrap">
-            <button
-              type="button"
-              className="ai-usage-circle-btn"
-              aria-label="AI usage: 74% used"
-            >
-              <svg className="ai-usage-svg" viewBox="0 0 36 36">
-                <path
-                  className="ai-usage-track"
-                  d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
-                />
-                <path
-                  className="ai-usage-progress"
-                  strokeDasharray="74, 100"
-                  d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
-                />
-              </svg>
-              <div className="ai-usage-content">
-                <span className="ai-usage-icon"><Icon name="spark" size={13} /></span>
-                <span className="ai-usage-number">74%</span>
-              </div>
-            </button>
-            <div className="ai-usage-hover-card" role="tooltip">
-              <div className="ai-usage-hover-title">
-                <div className="ai-usage-badge"><Icon name="spark" size={12} /><span>AI Usage</span></div>
-                <span className="ai-usage-pct-pill">74%</span>
-              </div>
-              <div className="ai-usage-hover-bar">
-                <div className="ai-usage-hover-fill" style={{ width: '74%' }} />
-              </div>
-              <div className="ai-usage-hover-meta">
-                <span>740 / 1,000 credits</span>
-                <span>Resets in 12d</span>
-              </div>
-            </div>
-          </div>
-
-          <button
-            aria-expanded={profileMenuOpen}
-            className={`rail-profile ${profileMenuOpen ? 'active' : ''}`}
-            data-tooltip="Account"
-            onClick={() => setProfileMenuOpen(!profileMenuOpen)}
-          >
-            CO
-          </button>
-        </div>
-        {profileMenuOpen && (
-          <div className="rail-profile-menu">
-            <div className="rail-profile-header">
-              <span className="avatar">CO</span>
-              <span><strong>COO</strong><small>Practice desk</small></span>
-            </div>
-            <button onClick={() => setProfileMenuOpen(false)}><Icon name="user" size={17} /><span>Profile</span></button>
-            <button onClick={() => { setProfileMenuOpen(false); setErpModalOpen(true) }}><Icon name="globe" size={17} /><span>ERP &amp; Integrations</span></button>
-            <button onClick={() => { setProfileMenuOpen(false); setErpModalOpen(true) }}><Icon name="settings" size={17} /><span>Settings</span></button>
-            <button onClick={() => setProfileMenuOpen(false)}><Icon name="spark" size={17} /><span>Plan & credits</span></button>
-            <button onClick={() => { setProfileMenuOpen(false); useSuggestion('How can I get help using LawVriksh?') }}><Icon name="chat" size={17} /><span>Help centre</span></button>
-          </div>
-        )}
-      </nav>
-
-      <aside
-        className={`sidebar ${sidebarOpen ? 'is-open' : ''} ${sidebarCollapsed ? 'is-collapsed' : ''} ${!isHomeWorkspace && !isLibraryWorkspace ? 'is-workspace-hidden' : ''} ${isResizing ? 'is-resizing' : ''}`}
-        style={{
-          width: sidebarCollapsed || (!isHomeWorkspace && !isLibraryWorkspace) ? 0 : `${sidebarWidth}px`,
-          flexBasis: sidebarCollapsed || (!isHomeWorkspace && !isLibraryWorkspace) ? 0 : `${sidebarWidth}px`,
-          minWidth: sidebarCollapsed || (!isHomeWorkspace && !isLibraryWorkspace) ? 0 : `${sidebarWidth}px`,
-          maxWidth: sidebarCollapsed || (!isHomeWorkspace && !isLibraryWorkspace) ? 0 : `${sidebarWidth}px`,
-        }}
-      >
-        {isLibraryWorkspace ? (
-          <div className="library-sidebar-pane">
-            <div className="library-sidebar-header">
-              <div className="library-sidebar-heading">
-                <Icon name="library" size={16} />
-                <span>Document Library</span>
-              </div>
-            </div>
-
-            <label className="sidebar-library-search">
-              <Icon name="search" size={14} />
-              <input
-                onChange={(e) => setLibrarySearch(e.target.value)}
-                placeholder="Search files..."
-                value={librarySearch}
-              />
-              {librarySearch && (
-                <button aria-label="Clear search" onClick={() => setLibrarySearch('')} type="button">
-                  <Icon name="close" size={12} />
-                </button>
-              )}
-            </label>
-
-            <div className="library-sidebar-section">
-              <div className="library-section-label">VIEWS</div>
-              <div className="library-nav-list">
-                <button
-                  className={`library-nav-item ${selectedFolder === 'all' && docCategoryTab === 'all' ? 'active' : ''}`}
-                  onClick={() => { setSelectedFolder('all'); setDocCategoryTab('all') }}
-                  type="button"
-                >
-                  <Icon name="folder" size={15} />
-                  <span>All Documents</span>
-                  <span className="library-nav-badge">{documents.length}</span>
-                </button>
-                <button
-                  className={`library-nav-item ${docCategoryTab === 'case-record' ? 'active' : ''}`}
-                  onClick={() => setDocCategoryTab('case-record')}
-                  type="button"
-                >
-                  <Icon name="briefcase" size={15} />
-                  <span>Core Case Records</span>
-                  <span className="library-nav-badge">{documents.filter((d) => d.category === 'case-record').length}</span>
-                </button>
-                <button
-                  className={`library-nav-item ${docCategoryTab === 'chat-attachment' ? 'active' : ''}`}
-                  onClick={() => setDocCategoryTab('chat-attachment')}
-                  type="button"
-                >
-                  <Icon name="chat" size={15} />
-                  <span>Chat Working Files</span>
-                  <span className="library-nav-badge">{documents.filter((d) => d.category === 'chat-attachment').length}</span>
-                </button>
-              </div>
-            </div>
-
-            <div className="library-sidebar-section">
-              <div className="library-section-label">
-                <span>MATTER FOLDERS</span>
-                {selectedFolder !== 'all' && (
-                  <button
-                    className="library-reset-folder-btn"
-                    onClick={() => setSelectedFolder('all')}
-                    type="button"
-                  >
-                    View All
-                  </button>
-                )}
-              </div>
-              <div className="library-folders-list">
-                {availableMatterFolders.map((item) => {
-                  const count = documents.filter((d) => d.matter === item).length
-                  const isSelected = selectedFolder === item
-                  return (
-                    <div className={`library-folder-row ${isSelected ? 'active' : ''}`} key={item}>
-                      <button
-                        className="library-folder-select"
-                        onClick={() => setSelectedFolder(isSelected ? 'all' : item)}
-                        title={`Filter files for ${item}`}
-                        type="button"
-                      >
-                        <span className="folder-icon-wrap">
-                          <Icon name={matterIcons[item] || 'folder'} size={15} />
-                        </span>
-                        <span className="folder-item-title" title={item}>{item}</span>
-                        <span className="folder-item-count">{count}</span>
-                      </button>
-                      <button
-                        className="folder-chat-shortcut"
-                        onClick={(e) => {
-                          e.stopPropagation()
-                          chooseMatter(item)
-                        }}
-                        title={`Open chat for ${item}`}
-                        type="button"
-                      >
-                        <Icon name="chat" size={13} />
-                      </button>
-                    </div>
-                  )
-                })}
-
-                <div className={`library-folder-row ${selectedFolder === 'General Chat' ? 'active' : ''}`}>
-                  <button
-                    className="library-folder-select"
-                    onClick={() => setSelectedFolder(selectedFolder === 'General Chat' ? 'all' : 'General Chat')}
-                    title="Ad-hoc chat uploads not assigned to a matter"
-                    type="button"
-                  >
-                    <span className="folder-icon-wrap">
-                      <Icon name="chat" size={15} />
-                    </span>
-                    <span className="folder-item-title">General Chat Uploads</span>
-                    <span className="folder-item-count">{documents.filter((d) => d.matter === 'No matter — general query').length}</span>
-                  </button>
-                </div>
-              </div>
-            </div>
-
-            <div className="library-sidebar-footer">
-              <div className="library-storage-box">
-                <div className="library-storage-info">
-                  <span>Storage Quota</span>
-                  <strong>2.4 / 12 GB</strong>
-                </div>
-                <div className="library-storage-track">
-                  <div className="library-storage-fill" style={{ width: '20%' }} />
-                </div>
-                <button
-                  className="btn-library-clean-files"
-                  onClick={() => cleanChatFiles(selectedFolder === 'all' ? undefined : (selectedFolder === 'General Chat' ? 'No matter — general query' : selectedFolder))}
-                  title="Purge temporary chat files to free quota"
-                  type="button"
-                >
-                  <Icon name="close" size={11} />
-                  <span>Clean temporary files</span>
-                </button>
-              </div>
-            </div>
-          </div>
-        ) : (
-          <div className={`chat-sidebar-pane ${isVerticalResizing ? 'is-vertical-resizing' : ''}`} ref={sidebarPaneRef}>
+  const renderChatSidebarPane = (isRightHistory = false) => (
+          <div className={`chat-sidebar-pane ${isVerticalResizing ? 'is-vertical-resizing' : ''}`} ref={isRightHistory ? undefined : sidebarPaneRef}>
 
             <div className="sidebar-top-bar">
               <button className="new-chat-button" onClick={startNewChat} title="New conversation (⌘N)">
@@ -2046,7 +1509,585 @@ export default function App() {
     </div>
 
   </div>
-)}
+  )
+
+  return (
+    <div className="app-shell">
+      {sidebarOpen && <button aria-label="Close menu" className="mobile-scrim" onClick={() => setSidebarOpen(false)} />}
+
+      <header
+        className={`app-header ${(isHomeWorkspace || isLibraryWorkspace) && !sidebarCollapsed ? 'has-sidebar' : 'without-sidebar'} ${isResizing ? 'is-resizing' : ''}`}
+        style={{
+          '--matter-offset': sidebarCollapsed ? '180px' : `${sidebarWidth + 72}px`,
+        } as React.CSSProperties}
+      >
+        <button
+          type="button"
+          className="header-brand-btn"
+          onClick={goHome}
+          title="LawVriksh Home"
+        >
+          <span className="header-brand-text">Law<span>Vriksh</span></span>
+        </button>
+
+        {sidebarCollapsed && isHomeWorkspace && (
+          <span className="header-divider collapsed-divider" style={{ left: '120px' }} />
+        )}
+
+        {isHomeWorkspace || isLibraryWorkspace ? (
+          <button
+            aria-label={sidebarCollapsed ? 'Expand sidebar (⌘B)' : 'Collapse sidebar (⌘B)'}
+            className={`icon-button header-sidebar-toggle ${sidebarCollapsed ? 'is-collapsed' : ''}`}
+            onClick={toggleSidebar}
+            style={{
+              left: sidebarCollapsed ? '132px' : `${58 + sidebarWidth - 44}px`,
+              transition: isResizing ? 'none' : 'left 220ms ease, background 0.15s ease, transform 0.15s ease, border-color 0.15s ease',
+            }}
+            title={sidebarCollapsed ? 'Expand sidebar (⌘B)' : 'Collapse sidebar (⌘B)'}
+          >
+            <Icon name={sidebarCollapsed ? 'sidebar-collapsed' : 'sidebar-toggle'} size={18} />
+          </button>
+        ) : (
+          <button
+            aria-label="Return to chat"
+            className="icon-button header-home-button"
+            onClick={goHome}
+            style={{
+              left: '132px',
+            }}
+            title="Return to chat"
+          >
+            <Icon name="home" size={18} />
+          </button>
+        )}
+
+        <div className="header-matter-center">
+          {currentChat && (
+            <div className="header-chat-menu-wrap">
+              <button
+                className={`header-chat-menu-trigger ${headerMenuOpen ? 'is-open' : ''}`}
+                onClick={() => setHeaderMenuOpen(!headerMenuOpen)}
+                title="Conversation options"
+                type="button"
+              >
+                {currentChat.matter && currentChat.matter !== 'No matter — general query' && (
+                  <span className="header-chat-folder-icon">
+                    <Icon name={matterIcons[currentChat.matter] || 'folder'} size={15} />
+                  </span>
+                )}
+                <span className="header-chat-title-text">
+                  {currentChat.title}
+                </span>
+                <span className="header-chat-chevron">
+                  <Icon name="chevron" size={13} />
+                </span>
+              </button>
+
+              {headerMenuOpen && (
+                <>
+                  <div className="header-chat-menu-backdrop" onClick={() => setHeaderMenuOpen(false)} />
+                  <div className="header-chat-dropdown">
+                    <button
+                      className="header-dropdown-item"
+                      onClick={() => {
+                        renameChat(currentChat)
+                        setHeaderMenuOpen(false)
+                      }}
+                      type="button"
+                    >
+                      <span className="dropdown-item-left">
+                        <Icon name="note" size={14} />
+                        <span>Rename</span>
+                      </span>
+                      <kbd className="dropdown-item-kbd">⌥⌘R</kbd>
+                    </button>
+
+                    <button
+                      className="header-dropdown-item"
+                      onClick={() => {
+                        setChats((current) =>
+                          current.map((item) =>
+                            item.id === currentChat.id
+                              ? { ...item, pinned: !item.pinned, time: 'Now', updatedAt: Date.now() }
+                              : item
+                          )
+                        )
+                        setHeaderMenuOpen(false)
+                      }}
+                      type="button"
+                    >
+                      <span className="dropdown-item-left">
+                        <Icon name="pin" size={14} />
+                        <span>{currentChat.pinned ? 'Unpin chat' : 'Pin chat'}</span>
+                      </span>
+                      <kbd className="dropdown-item-kbd">⌥⌘P</kbd>
+                    </button>
+
+                    <button
+                      className="header-dropdown-item"
+                      onClick={() => {
+                        window.alert('Chat permissions locked to read-only.')
+                        setHeaderMenuOpen(false)
+                      }}
+                      type="button"
+                    >
+                      <span className="dropdown-item-left">
+                        <Icon name="lock" size={14} />
+                        <span>Lock chat</span>
+                      </span>
+                    </button>
+
+                    <div className="header-dropdown-divider" />
+
+                    <button
+                      className="header-dropdown-item"
+                      onClick={() => {
+                        navigator.clipboard?.writeText(window.location.href)
+                        window.alert('Conversation link copied to clipboard')
+                        setHeaderMenuOpen(false)
+                      }}
+                      type="button"
+                    >
+                      <span className="dropdown-item-left">
+                        <Icon name="globe" size={14} />
+                        <span>Open on lawvriksh.com</span>
+                      </span>
+                    </button>
+
+                    <div className="header-dropdown-divider" />
+
+                    <button
+                      className="header-dropdown-item"
+                      onClick={() => {
+                        setChats((current) => current.filter((item) => item.id !== currentChat.id))
+                        startNewChat()
+                        setHeaderMenuOpen(false)
+                      }}
+                      type="button"
+                    >
+                      <span className="dropdown-item-left">
+                        <Icon name="file" size={14} />
+                        <span>Archive</span>
+                      </span>
+                      <kbd className="dropdown-item-kbd">⇧⌘A</kbd>
+                    </button>
+
+                    <button
+                      className="header-dropdown-item is-danger"
+                      onClick={() => {
+                        if (window.confirm(`Delete conversation "${currentChat.title}"?`)) {
+                          setChats((current) => current.filter((item) => item.id !== currentChat.id))
+                          startNewChat()
+                          setHeaderMenuOpen(false)
+                        }
+                      }}
+                      type="button"
+                    >
+                      <span className="dropdown-item-left">
+                        <Icon name="trash" size={14} />
+                        <span>Delete</span>
+                      </span>
+                    </button>
+
+                    <div className="header-dropdown-divider" />
+
+                    {currentChat.matter && currentChat.matter !== 'No matter — general query' ? (
+                      <>
+                        <div className="header-dropdown-section-label">
+                          {currentChat.matter}
+                        </div>
+                        <button
+                          className="header-dropdown-item"
+                          onClick={() => {
+                            moveChat(currentChat)
+                            setHeaderMenuOpen(false)
+                          }}
+                          type="button"
+                        >
+                          <span className="dropdown-item-left">
+                            <Icon name="folder" size={14} />
+                            <span>Move to project</span>
+                          </span>
+                          <Icon name="chevron-right" size={13} />
+                        </button>
+                        <button
+                          className="header-dropdown-item"
+                          onClick={() => {
+                            setChats((current) =>
+                              current.map((item) =>
+                                item.id === currentChat.id
+                                  ? { ...item, matter: 'No matter — general query', updatedAt: Date.now() }
+                                  : item
+                              )
+                            )
+                            setMatter('No matter — general query')
+                            setHeaderMenuOpen(false)
+                          }}
+                          type="button"
+                        >
+                          <span className="dropdown-item-left">
+                            <Icon name="close" size={14} />
+                            <span>Remove from project</span>
+                          </span>
+                        </button>
+                      </>
+                    ) : (
+                      <button
+                        className="header-dropdown-item"
+                        onClick={() => {
+                          moveChat(currentChat)
+                          setHeaderMenuOpen(false)
+                        }}
+                        type="button"
+                      >
+                        <span className="dropdown-item-left">
+                          <Icon name="folder" size={14} />
+                          <span>Move to project</span>
+                        </span>
+                        <Icon name="chevron-right" size={13} />
+                      </button>
+                    )}
+                  </div>
+                </>
+              )}
+            </div>
+          )}
+        </div>
+
+        <div className="app-header-actions">
+          {['Overview', 'Chronology', 'Case mapping'].includes(activeTool) && (
+            <button
+              aria-pressed={showRightChatPanel}
+              className="files-button"
+              onClick={() => {
+                setRightChatPanelOpen((prev) => !prev)
+              }}
+              title={showRightChatPanel ? 'Hide chat panel' : 'Show Ask Anything chat panel'}
+              type="button"
+            >
+              <Icon name="spark" size={16} />
+              <span>Ask Anything</span>
+            </button>
+          )}
+          <button
+            aria-label={`Files in current conversation (${currentChatFiles.length})`}
+            className="files-button"
+            onClick={() => {
+              setFileScope('in-chat')
+              setDrawerOpen(true)
+            }}
+            title={activeChat ? `${currentChatFiles.length} files used in this conversation` : 'New conversation: 0 files in this chat'}
+            type="button"
+          >
+            <Icon name="folder" size={17} />
+            <span>Files</span>
+            <b className={currentChatFiles.length === 0 ? 'is-zero' : 'has-files'}>{currentChatFiles.length}</b>
+          </button>
+        </div>
+      </header>
+
+      <nav aria-label="Workspace shortcuts" className="utility-rail">
+        <div className="rail-actions rail-global-actions">
+          <button
+            className={isHomeWorkspace ? 'active' : ''}
+            data-tooltip="Chat home"
+            onClick={goHome}
+          >
+            <Icon name="home" />
+          </button>
+          <button
+            className={activeTool === 'All Matters' ? 'active' : ''}
+            data-tooltip="All Matters"
+            onClick={openAllMatters}
+          >
+            <Icon name="briefcase" />
+          </button>
+          <button className={activeTool === 'Global library' ? 'active' : ''} data-tooltip="Global library" onClick={() => openLibrary('global')}>
+            <Icon name="library" />
+          </button>
+          <button className={activeTool === 'Playbooks' ? 'active' : ''} data-tooltip="Global playbooks" onClick={openPlaybooks}>
+            <Icon name="scale" />
+          </button>
+          <button className={activeTool === 'Notes' ? 'active' : ''} data-tooltip="Saved notes" onClick={() => openTool(matterTools[6])}>
+            <Icon name="note" />
+          </button>
+        </div>
+        <div className="rail-footer">
+          <div className="rail-theme-wrap">
+            <button
+              aria-expanded={themeMenuOpen}
+              className={`rail-theme-btn ${themeMenuOpen ? 'active' : ''}`}
+              data-tooltip={`Theme: ${themeMode === 'system' ? `System (${resolvedTheme})` : themeMode}`}
+              onClick={() => {
+                setThemeMenuOpen(!themeMenuOpen)
+                setProfileMenuOpen(false)
+              }}
+              type="button"
+            >
+              <Icon
+                name={themeMode === 'light' ? 'sun' : themeMode === 'dark' ? 'moon' : 'monitor'}
+                size={18}
+              />
+            </button>
+            {themeMenuOpen && (
+              <div className="rail-theme-menu" role="menu">
+                <div className="rail-theme-menu-title">Appearance</div>
+                <button
+                  className={themeMode === 'light' ? 'active' : ''}
+                  onClick={() => {
+                    setThemeMode('light')
+                    setThemeMenuOpen(false)
+                  }}
+                  role="menuitem"
+                  type="button"
+                >
+                  <Icon name="sun" size={16} />
+                  <span>Light</span>
+                  {themeMode === 'light' && <span className="theme-check">✓</span>}
+                </button>
+                <button
+                  className={themeMode === 'dark' ? 'active' : ''}
+                  onClick={() => {
+                    setThemeMode('dark')
+                    setThemeMenuOpen(false)
+                  }}
+                  role="menuitem"
+                  type="button"
+                >
+                  <Icon name="moon" size={16} />
+                  <span>Dark</span>
+                  {themeMode === 'dark' && <span className="theme-check">✓</span>}
+                </button>
+                <button
+                  className={themeMode === 'system' ? 'active' : ''}
+                  onClick={() => {
+                    setThemeMode('system')
+                    setThemeMenuOpen(false)
+                  }}
+                  role="menuitem"
+                  type="button"
+                >
+                  <Icon name="monitor" size={16} />
+                  <span>System ({systemPrefersDark ? 'Dark' : 'Light'})</span>
+                  {themeMode === 'system' && <span className="theme-check">✓</span>}
+                </button>
+              </div>
+            )}
+          </div>
+
+          <div className="ai-usage-wrap">
+            <button
+              type="button"
+              className="ai-usage-circle-btn"
+              aria-label="AI usage: 74% used"
+            >
+              <svg className="ai-usage-svg" viewBox="0 0 36 36">
+                <path
+                  className="ai-usage-track"
+                  d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
+                />
+                <path
+                  className="ai-usage-progress"
+                  strokeDasharray="74, 100"
+                  d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
+                />
+              </svg>
+              <div className="ai-usage-content">
+                <span className="ai-usage-icon"><Icon name="spark" size={13} /></span>
+                <span className="ai-usage-number">74%</span>
+              </div>
+            </button>
+            <div className="ai-usage-hover-card" role="tooltip">
+              <div className="ai-usage-hover-title">
+                <div className="ai-usage-badge"><Icon name="spark" size={12} /><span>AI Usage</span></div>
+                <span className="ai-usage-pct-pill">74%</span>
+              </div>
+              <div className="ai-usage-hover-bar">
+                <div className="ai-usage-hover-fill" style={{ width: '74%' }} />
+              </div>
+              <div className="ai-usage-hover-meta">
+                <span>740 / 1,000 credits</span>
+                <span>Resets in 12d</span>
+              </div>
+            </div>
+          </div>
+
+          <button
+            aria-expanded={profileMenuOpen}
+            className={`rail-profile ${profileMenuOpen ? 'active' : ''}`}
+            data-tooltip="Account"
+            onClick={() => setProfileMenuOpen(!profileMenuOpen)}
+          >
+            CO
+          </button>
+        </div>
+        {profileMenuOpen && (
+          <div className="rail-profile-menu">
+            <div className="rail-profile-header">
+              <span className="avatar">CO</span>
+              <span><strong>COO</strong><small>Practice desk</small></span>
+            </div>
+            <button onClick={() => setProfileMenuOpen(false)}><Icon name="user" size={17} /><span>Profile</span></button>
+            <button onClick={() => { setProfileMenuOpen(false); setErpModalOpen(true) }}><Icon name="globe" size={17} /><span>ERP &amp; Integrations</span></button>
+            <button onClick={() => { setProfileMenuOpen(false); setErpModalOpen(true) }}><Icon name="settings" size={17} /><span>Settings</span></button>
+            <button onClick={() => setProfileMenuOpen(false)}><Icon name="spark" size={17} /><span>Plan & credits</span></button>
+            <button onClick={() => { setProfileMenuOpen(false); useSuggestion('How can I get help using LawVriksh?') }}><Icon name="chat" size={17} /><span>Help centre</span></button>
+          </div>
+        )}
+      </nav>
+
+      <aside
+        className={`sidebar ${sidebarOpen ? 'is-open' : ''} ${sidebarCollapsed ? 'is-collapsed' : ''} ${!isHomeWorkspace && !isLibraryWorkspace ? 'is-workspace-hidden' : ''} ${isResizing ? 'is-resizing' : ''}`}
+        style={{
+          width: sidebarCollapsed || (!isHomeWorkspace && !isLibraryWorkspace) ? 0 : `${sidebarWidth}px`,
+          flexBasis: sidebarCollapsed || (!isHomeWorkspace && !isLibraryWorkspace) ? 0 : `${sidebarWidth}px`,
+          minWidth: sidebarCollapsed || (!isHomeWorkspace && !isLibraryWorkspace) ? 0 : `${sidebarWidth}px`,
+          maxWidth: sidebarCollapsed || (!isHomeWorkspace && !isLibraryWorkspace) ? 0 : `${sidebarWidth}px`,
+        }}
+      >
+        {isLibraryWorkspace ? (
+          <div className="library-sidebar-pane">
+            <div className="library-sidebar-header">
+              <div className="library-sidebar-heading">
+                <Icon name="library" size={16} />
+                <span>Document Library</span>
+              </div>
+            </div>
+
+            <label className="sidebar-library-search">
+              <Icon name="search" size={14} />
+              <input
+                onChange={(e) => setLibrarySearch(e.target.value)}
+                placeholder="Search files..."
+                value={librarySearch}
+              />
+              {librarySearch && (
+                <button aria-label="Clear search" onClick={() => setLibrarySearch('')} type="button">
+                  <Icon name="close" size={12} />
+                </button>
+              )}
+            </label>
+
+            <div className="library-sidebar-section">
+              <div className="library-section-label">VIEWS</div>
+              <div className="library-nav-list">
+                <button
+                  className={`library-nav-item ${selectedFolder === 'all' && docCategoryTab === 'all' ? 'active' : ''}`}
+                  onClick={() => { setSelectedFolder('all'); setDocCategoryTab('all') }}
+                  type="button"
+                >
+                  <Icon name="folder" size={15} />
+                  <span>All Documents</span>
+                  <span className="library-nav-badge">{documents.length}</span>
+                </button>
+                <button
+                  className={`library-nav-item ${docCategoryTab === 'case-record' ? 'active' : ''}`}
+                  onClick={() => setDocCategoryTab('case-record')}
+                  type="button"
+                >
+                  <Icon name="briefcase" size={15} />
+                  <span>Core Case Records</span>
+                  <span className="library-nav-badge">{documents.filter((d) => d.category === 'case-record').length}</span>
+                </button>
+                <button
+                  className={`library-nav-item ${docCategoryTab === 'chat-attachment' ? 'active' : ''}`}
+                  onClick={() => setDocCategoryTab('chat-attachment')}
+                  type="button"
+                >
+                  <Icon name="chat" size={15} />
+                  <span>Chat Working Files</span>
+                  <span className="library-nav-badge">{documents.filter((d) => d.category === 'chat-attachment').length}</span>
+                </button>
+              </div>
+            </div>
+
+            <div className="library-sidebar-section">
+              <div className="library-section-label">
+                <span>MATTER FOLDERS</span>
+                {selectedFolder !== 'all' && (
+                  <button
+                    className="library-reset-folder-btn"
+                    onClick={() => setSelectedFolder('all')}
+                    type="button"
+                  >
+                    View All
+                  </button>
+                )}
+              </div>
+              <div className="library-folders-list">
+                {availableMatterFolders.map((item) => {
+                  const count = documents.filter((d) => d.matter === item).length
+                  const isSelected = selectedFolder === item
+                  return (
+                    <div className={`library-folder-row ${isSelected ? 'active' : ''}`} key={item}>
+                      <button
+                        className="library-folder-select"
+                        onClick={() => setSelectedFolder(isSelected ? 'all' : item)}
+                        title={`Filter files for ${item}`}
+                        type="button"
+                      >
+                        <span className="folder-icon-wrap">
+                          <Icon name={matterIcons[item] || 'folder'} size={15} />
+                        </span>
+                        <span className="folder-item-title" title={item}>{item}</span>
+                        <span className="folder-item-count">{count}</span>
+                      </button>
+                      <button
+                        className="folder-chat-shortcut"
+                        onClick={(e) => {
+                          e.stopPropagation()
+                          chooseMatter(item)
+                        }}
+                        title={`Open chat for ${item}`}
+                        type="button"
+                      >
+                        <Icon name="chat" size={13} />
+                      </button>
+                    </div>
+                  )
+                })}
+
+                <div className={`library-folder-row ${selectedFolder === 'General Chat' ? 'active' : ''}`}>
+                  <button
+                    className="library-folder-select"
+                    onClick={() => setSelectedFolder(selectedFolder === 'General Chat' ? 'all' : 'General Chat')}
+                    title="Ad-hoc chat uploads not assigned to a matter"
+                    type="button"
+                  >
+                    <span className="folder-icon-wrap">
+                      <Icon name="chat" size={15} />
+                    </span>
+                    <span className="folder-item-title">General Chat Uploads</span>
+                    <span className="folder-item-count">{documents.filter((d) => d.matter === 'No matter — general query').length}</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div className="library-sidebar-footer">
+              <div className="library-storage-box">
+                <div className="library-storage-info">
+                  <span>Storage Quota</span>
+                  <strong>2.4 / 12 GB</strong>
+                </div>
+                <div className="library-storage-track">
+                  <div className="library-storage-fill" style={{ width: '20%' }} />
+                </div>
+                <button
+                  className="btn-library-clean-files"
+                  onClick={() => cleanChatFiles(selectedFolder === 'all' ? undefined : (selectedFolder === 'General Chat' ? 'No matter — general query' : selectedFolder))}
+                  title="Purge temporary chat files to free quota"
+                  type="button"
+                >
+                  <Icon name="close" size={11} />
+                  <span>Clean temporary files</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        ) : (
+          renderChatSidebarPane(false)
+        )}
         <div
           className={`sidebar-resizer ${isResizing ? 'is-dragging' : ''}`}
           onDoubleClick={() => {
@@ -2060,7 +2101,7 @@ export default function App() {
         </div>
       </aside>
 
-      <main className="main-panel">
+      <main className={`main-panel ${showRightChatPanel ? 'has-right-chat' : ''}`}>
         <section className={`workspace ${Boolean(activeTool !== 'Global library' && activeTool !== 'Playbooks' && activeTool !== 'All Matters' && !dockMinimized) ? `has-dock-gutter has-dock-gutter-${dockPosition}` : ''} ${submittedQuery ? 'has-chat' : ''} ${['Chronology', 'Case mapping', 'Overview', 'All Matters'].includes(activeTool) ? 'artifact-workspace-shell' : ''} ${isLibraryWorkspace ? 'library-workspace-shell' : ''} ${isMatterDocsWorkspace ? 'matter-docs-workspace-shell' : ''} ${isNotesWorkspace ? 'notes-workspace-shell' : ''} ${activeTool === 'All Matters' ? 'all-matters-workspace-shell' : ''} ${activeTool === 'Overview' ? 'overview-workspace-shell' : ''}`}>
           {activeTool === 'All Matters' ? (
             <div className="all-matters-workspace">
@@ -2386,6 +2427,7 @@ export default function App() {
               )}
 
               {/* Elevated Prominent Composer: + New chat in [Matter Name] */}
+              {!matterOverviewOnly && (
               <form
                 className="matter-hub-composer"
                 onSubmit={(e) => {
@@ -2448,6 +2490,7 @@ export default function App() {
                   </button>
                 </div>
               </form>
+              )}
 
               {/* Sub-Navigation Tabs: Chats, Sources, Overview */}
               {(() => {
@@ -2455,6 +2498,7 @@ export default function App() {
                 const matterDocs = documents.filter((d) => d.matter === matter)
                 return (
                   <>
+                    {!matterOverviewOnly && (
                     <div className="matter-hub-tabs-row">
                       <button
                         className={`matter-hub-tab-btn ${matterHubTab === 'chats' ? 'active' : ''}`}
@@ -2483,6 +2527,7 @@ export default function App() {
                         <span>Overview</span>
                       </button>
                     </div>
+                    )}
 
                     {/* Tab 1: Chats History List (Exact ChatGPT Project layout) */}
                     {matterHubTab === 'chats' && (
@@ -3761,15 +3806,175 @@ export default function App() {
             </>
           )}
         </section>
+
+        {showRightChatPanel && (
+          <aside
+            aria-label="Matter chat side panel"
+            className="right-chat-panel is-open"
+          >
+            <div className="right-chat-header">
+              <div className="right-chat-header-left">
+                <button
+                  aria-expanded={rightChatHistoryOpen}
+                  className={`right-chat-pill-btn ${rightChatHistoryOpen ? 'active' : ''}`}
+                  onClick={() => setRightChatHistoryOpen(!rightChatHistoryOpen)}
+                  type="button"
+                >
+                  <Icon name="clock" size={13} />
+                  <span>History</span>
+                  <Icon name="chevron" size={12} />
+                </button>
+                <button
+                  className="right-chat-pill-btn"
+                  onClick={() => {
+                    setActiveChat('')
+                    setSubmittedQuery('')
+                    setQuery('')
+                    setRightChatHistoryOpen(false)
+                  }}
+                  type="button"
+                >
+                  <Icon name="chat-plus" size={13} />
+                  <span>New chat</span>
+                </button>
+              </div>
+              <button
+                aria-label="Close chat panel"
+                className="right-chat-close-btn"
+                onClick={() => setRightChatPanelOpen(false)}
+                type="button"
+              >
+                <Icon name="close" size={14} />
+              </button>
+            </div>
+
+            {rightChatHistoryOpen && (
+              <>
+                <button
+                  aria-label="Close history overlay"
+                  className="right-chat-history-scrim"
+                  onClick={() => setRightChatHistoryOpen(false)}
+                  type="button"
+                />
+                <div className="right-chat-history-overlay" role="dialog" aria-label="Chat history">
+                  {renderChatSidebarPane(true)}
+                </div>
+              </>
+            )}
+
+            <div className="right-chat-body">
+              {!submittedQuery ? (
+                <div className="right-chat-empty">
+                  <p>Hello! How can I help you with <strong>{matter}</strong> today?</p>
+                </div>
+              ) : (
+                <div className="right-chat-thread">
+                  <div className="user-message">{currentChat?.query || submittedQuery}</div>
+                  <div className="assistant-message">
+                    <div className="assistant-mark"><Icon name="spark" size={15} /></div>
+                    <div className="assistant-content">
+                      <span className="thinking-label">
+                        {currentChat?.thinkingLabel || 'Matter Investigation'}
+                      </span>
+                      <h3>{currentChat?.responseHeading || 'Legal Assessment'}</h3>
+                      <div className="assistant-body" style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                        {(currentChat?.responseParagraphs || [
+                          `Using the documents in ${matter} to prepare a clear answer.`,
+                        ]).map((paragraph, idx) => (
+                          <p className="assistant-para" key={idx} style={{ margin: 0 }}>{paragraph}</p>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            <form className="composer right-chat-composer" onSubmit={submitQuery}>
+              <textarea
+                aria-label="Ask a legal query"
+                onChange={(event) => setQuery(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === 'Enter' && !event.shiftKey) {
+                    event.preventDefault()
+                    event.currentTarget.form?.requestSubmit()
+                  }
+                }}
+                placeholder={composerMode === 'draft' ? 'Draft a notice or pleading...' : 'Ask a legal query'}
+                rows={2}
+                value={query}
+              />
+              <div className="composer-controls">
+                <div>
+                  <button
+                    aria-label="Attach a document"
+                    className="attach-button"
+                    onClick={() => {
+                      setFileScope('matter')
+                      setDrawerOpen(true)
+                    }}
+                    type="button"
+                  >
+                    <Icon name="plus" size={16} />
+                  </button>
+                  <div aria-label="Composer mode" className="composer-mode-switch" role="group">
+                    <button
+                      className={composerMode === 'ask' ? 'active' : ''}
+                      onClick={() => setComposerMode('ask')}
+                      type="button"
+                    >
+                      <Icon name="chat" size={12} />
+                      <span>Ask</span>
+                    </button>
+                    <button
+                      className={composerMode === 'draft' ? 'active' : ''}
+                      onClick={() => setComposerMode('draft')}
+                      type="button"
+                    >
+                      <Icon name="draft" size={12} />
+                      <span>Draft</span>
+                    </button>
+                  </div>
+                  <button
+                    aria-pressed={researchMode}
+                    className={`context-pill ${researchMode ? 'is-research-active' : ''}`}
+                    onClick={() => setResearchMode(!researchMode)}
+                    title="Toggle Research Mode"
+                    type="button"
+                  >
+                    <Icon name="spark" size={12} />
+                  </button>
+                </div>
+                <button
+                  aria-label="Send message"
+                  className="send-button"
+                  disabled={!query.trim() && !attachedFile}
+                  type="submit"
+                >
+                  <Icon name="arrow" size={17} />
+                </button>
+              </div>
+            </form>
+          </aside>
+        )}
       </main>
 
       {
                       activeTool !== 'Global library' && activeTool !== 'Playbooks' && activeTool !== 'All Matters' && (
                         <>
                           {isDraggingDock && activeFloatingMatter && (
-                            <div className="dock-snap-indicators-layer">
-                              <div className={`dock-snap-indicator right ${snapTarget === 'right' ? 'is-active' : ''}`} />
-                              <div className={`dock-snap-indicator bottom ${snapTarget === 'bottom' ? 'is-active' : ''}`} />
+                            <div
+                              className="dock-pill-targets-overlay"
+                              style={
+                                {
+                                  '--dock-left-offset': `${56 + ((isHomeWorkspace || isLibraryWorkspace) && !sidebarCollapsed ? sidebarWidth : 0)}px`,
+                                } as React.CSSProperties
+                              }
+                            >
+                              <div className={`dock-pill-target bottom-center ${snapTarget === 'bottom' ? 'is-active' : ''}`} />
+                              <div className={`dock-pill-target right-upper ${snapTarget === 'right' && snapRightSlot === 'upper' ? 'is-active' : ''}`} />
+                              <div className={`dock-pill-target right-middle ${snapTarget === 'right' && snapRightSlot === 'middle' ? 'is-active' : ''}`} />
+                              <div className={`dock-pill-target right-bottom ${snapTarget === 'right' && snapRightSlot === 'bottom' ? 'is-active' : ''}`} />
                             </div>
                           )}
 
@@ -3785,10 +3990,12 @@ export default function App() {
                                     bottom: 'auto',
                                     transform: 'translate(-50%, -50%)',
                                     '--dock-left-offset': `${56 + ((isHomeWorkspace || isLibraryWorkspace) && !sidebarCollapsed ? sidebarWidth : 0)}px`,
+                                    '--dock-right-offset': showRightChatPanel ? '386px' : '18px',
                                     '--dock-right-top': dockRightSlot === 'upper' ? '26%' : dockRightSlot === 'bottom' ? '74%' : '50%',
                                   } as React.CSSProperties)
                                 : ({
                                     '--dock-left-offset': `${56 + ((isHomeWorkspace || isLibraryWorkspace) && !sidebarCollapsed ? sidebarWidth : 0)}px`,
+                                    '--dock-right-offset': showRightChatPanel ? '386px' : '18px',
                                     '--dock-right-top': dockRightSlot === 'upper' ? '26%' : dockRightSlot === 'bottom' ? '74%' : '50%',
                                   } as React.CSSProperties)
                             }
@@ -3845,27 +4052,50 @@ export default function App() {
                                 <Icon name="clock" size={17} />
                               </button>
 
-                              <button
-                                className={`floating-dock-btn ${activeTool === 'Tabular review' ? 'active' : ''}`}
-                                data-label="Tabular review"
-                                disabled={!activeFloatingMatter}
-                                onClick={() => { if (!activeFloatingMatter) return; setMatter(activeFloatingMatter); openTool(matterTools[4]) }}
-                                title={activeFloatingMatter ? 'Tabular review' : 'Select a matter first'}
-                                type="button"
-                              >
-                                <Icon name="table" size={17} />
-                              </button>
-
-                              <button
-                                className={`floating-dock-btn ${activeTool === 'Notes' ? 'active' : ''}`}
-                                data-label="Notes"
-                                disabled={!activeFloatingMatter}
-                                onClick={() => { if (!activeFloatingMatter) return; setMatter(activeFloatingMatter); openTool(matterTools[6]) }}
-                                title={activeFloatingMatter ? 'Matter notes' : 'Select a matter first'}
-                                type="button"
-                              >
-                                <Icon name="note" size={17} />
-                              </button>
+                              {pinnedDockTools.slice(0, 2).map((toolId) => {
+                                const toolMeta: Record<string, { icon: IconName; label: string; run: () => void }> = {
+                                  'Tabular review': {
+                                    icon: 'table',
+                                    label: 'Tabular review',
+                                    run: () => { if (!activeFloatingMatter) return; setMatter(activeFloatingMatter); openTool(matterTools[4]) },
+                                  },
+                                  Notes: {
+                                    icon: 'note',
+                                    label: 'Matter notes',
+                                    run: () => { if (!activeFloatingMatter) return; setMatter(activeFloatingMatter); openTool(matterTools[6]) },
+                                  },
+                                  'Hearing prep': {
+                                    icon: 'spark',
+                                    label: 'Hearing prep',
+                                    run: () => { if (!activeFloatingMatter) return; setMatter(activeFloatingMatter); openTool(matterTools[7]) },
+                                  },
+                                  Drafts: {
+                                    icon: 'file',
+                                    label: 'Drafts',
+                                    run: () => { if (!activeFloatingMatter) return; setMatter(activeFloatingMatter); openTool(matterTools[5]) },
+                                  },
+                                  'Log Time to ERP': {
+                                    icon: 'briefcase',
+                                    label: 'Log Time to ERP',
+                                    run: () => { if (!activeFloatingMatter) return; setMatter(activeFloatingMatter); setErpTimeModalOpen(true) },
+                                  },
+                                }
+                                const item = toolMeta[toolId]
+                                if (!item) return null
+                                return (
+                                  <button
+                                    className={`floating-dock-btn ${activeTool === toolId ? 'active' : ''}`}
+                                    data-label={toolId}
+                                    disabled={!activeFloatingMatter}
+                                    key={toolId}
+                                    onClick={item.run}
+                                    title={activeFloatingMatter ? item.label : 'Select a matter first'}
+                                    type="button"
+                                  >
+                                    <Icon name={item.icon} size={17} />
+                                  </button>
+                                )
+                              })}
 
                               <div className="floating-dock-divider" />
 
@@ -3883,28 +4113,76 @@ export default function App() {
                               {floatingDockExpanded && (
                                 <div className="floating-dock-flyout">
                                   <div className="flyout-header">
-                                    <strong>More Matter Tools</strong>
+                                    <div>
+                                      <strong>More Matter Tools</strong>
+                                      <small style={{ display: 'block', fontSize: 10.5, color: '#8c8273', fontWeight: 500 }}>
+                                        {4 + pinnedDockTools.length + 1}/7 on dock · Pin up to 2
+                                      </small>
+                                    </div>
                                     <button onClick={() => setFloatingDockExpanded(false)} aria-label="Close flyout"><Icon name="close" size={14} /></button>
                                   </div>
                                   <div className="flyout-list">
-                                    <button onClick={() => { openTool(matterTools[7]); setFloatingDockExpanded(false) }}>
-                                      <Icon name="spark" size={16} />
-                                      <span>Hearing prep</span>
-                                    </button>
-                                    <button onClick={() => { openTool(matterTools[5]); setFloatingDockExpanded(false) }}>
-                                      <Icon name="file" size={16} />
-                                      <span>Drafts</span>
-                                    </button>
-                                    <button onClick={() => { openTool(matterTools[0]); setFloatingDockExpanded(false) }}>
-                                      <Icon name="briefcase" size={16} />
-                                      <span>Matter Overview</span>
-                                    </button>
-                                    {erpSyncOptions.enableTimeEntry && (
-                                      <button onClick={() => { if (!activeFloatingMatter) return; setMatter(activeFloatingMatter); setErpTimeModalOpen(true); setFloatingDockExpanded(false) }}>
-                                        <Icon name="clock" size={16} />
-                                        <span>Log Time to ERP</span>
-                                      </button>
-                                    )}
+                                    {[
+                                      {
+                                        id: 'Tabular review',
+                                        icon: 'table' as IconName,
+                                        run: () => { if (!activeFloatingMatter) return; setMatter(activeFloatingMatter); openTool(matterTools[4]); setFloatingDockExpanded(false) },
+                                      },
+                                      {
+                                        id: 'Notes',
+                                        icon: 'note' as IconName,
+                                        run: () => { if (!activeFloatingMatter) return; setMatter(activeFloatingMatter); openTool(matterTools[6]); setFloatingDockExpanded(false) },
+                                      },
+                                      {
+                                        id: 'Hearing prep',
+                                        icon: 'spark' as IconName,
+                                        run: () => { if (!activeFloatingMatter) return; setMatter(activeFloatingMatter); openTool(matterTools[7]); setFloatingDockExpanded(false) },
+                                      },
+                                      {
+                                        id: 'Drafts',
+                                        icon: 'file' as IconName,
+                                        run: () => { if (!activeFloatingMatter) return; setMatter(activeFloatingMatter); openTool(matterTools[5]); setFloatingDockExpanded(false) },
+                                      },
+                                      ...(erpSyncOptions.enableTimeEntry
+                                        ? [
+                                            {
+                                              id: 'Log Time to ERP',
+                                              icon: 'briefcase' as IconName,
+                                              run: () => { if (!activeFloatingMatter) return; setMatter(activeFloatingMatter); setErpTimeModalOpen(true); setFloatingDockExpanded(false) },
+                                            },
+                                          ]
+                                        : []),
+                                    ].map((tool) => {
+                                      const isPinned = pinnedDockTools.includes(tool.id)
+                                      const atMax = !isPinned && pinnedDockTools.length >= 2
+                                      return (
+                                        <div className="flyout-tool-row" key={tool.id}>
+                                          <button className="flyout-tool-launch" onClick={tool.run} type="button">
+                                            <Icon name={tool.icon} size={16} />
+                                            <span>{tool.id}</span>
+                                          </button>
+                                          <button
+                                            aria-label={isPinned ? `Unpin ${tool.id}` : `Pin ${tool.id} to dock`}
+                                            className={`flyout-pin-btn ${isPinned ? 'is-pinned' : ''}`}
+                                            disabled={atMax}
+                                            onClick={(e) => {
+                                              e.stopPropagation()
+                                              setPinnedDockTools((prev) =>
+                                                prev.includes(tool.id)
+                                                  ? prev.filter((id) => id !== tool.id)
+                                                  : prev.length < 2
+                                                    ? [...prev, tool.id]
+                                                    : prev,
+                                              )
+                                            }}
+                                            title={atMax ? 'Max 7 cursors on dock — unpin one first' : isPinned ? 'Unpin from dock' : 'Pin to dock'}
+                                            type="button"
+                                          >
+                                            <Icon name="pin" size={13} />
+                                          </button>
+                                        </div>
+                                      )
+                                    })}
                                   </div>
                                 </div>
                               )}

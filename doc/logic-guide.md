@@ -253,8 +253,11 @@ A relocatable pastel-tinted circular quick-tools dock (`.floating-tools-dock-con
 ### B. Matter Circle Interaction & Ball-Morph Animation
 
 - **Merged Matter Circle (`.floating-matter-tag`)**: Combines the active matter initials with a corner **Overview** badge (`.floating-matter-overview-badge`).
-  - **Click** opens **Matter Overview**.
-  - **Hold & Drag** collapses all tool buttons into a pulsing circular ball (`.is-dock-ball`) that follows the cursor across the screen, highlights the **Bottom** or **Right** snap zone, glides to the target slot on release, and smoothly expands back open.
+  - **Click** opens the standalone **Matter Overview** page (`matterOverviewOnly = true`, without chat history tabs).
+  - **Hold & Drag** collapses all tool buttons into a pulsing circular ball (`.is-dock-ball`) that follows the cursor across the screen, displays 4 translucent pill snap targets (`.dock-pill-targets-overlay`: Bottom Center + 3 Right Slots), glides to the target slot on release, and smoothly expands back open.
+- **7-Cursor Limit & Pin/Unpin (`More` Flyout)**:
+  - Fixed default cursors: **Matter Overview (`AP`)**, **Documents**, **Case mapping**, and **Chronology**, plus **More (`...`)**.
+  - Up to **2** optional tools (**Tabular review**, **Notes**, **Hearing prep**, **Drafts**, **Log Time to ERP**) can be pinned onto the dock (`4 + 2 + 1 = 7` max cursors); unpinned tools remain directly launchable from the `...` flyout.
 - **Dimmed Disabled State (`.is-dock-disabled`)**: When no matter is selected, the dock remains visible in dimmed pastel light (`opacity: 0.48; filter: saturate(0.75)`) with all buttons non-clickable.
 
 ### C. Gutter & Drawer Stacking Contract
@@ -271,9 +274,14 @@ A relocatable pastel-tinted circular quick-tools dock (`.floating-tools-dock-con
 
 ---
 
-## 10. Full-Page Workspaces & ERP Connector
+## 10. Full-Page Workspaces, Right-Hand Chat Panel & ERP Connector
 
 - **Full-Size Sidebar-Free Views**: **All Matters**, **Matter Overview**, and **Matter Documents (`Documents`)** hide the left sidebar (`width: 0`) and span the full page width. **Matter Documents** provides a `Search...`, `Ask`, `+ Upload`, `New collection`, `Recycle bin`, and **List | Grid** view toggle.
+- **Right-Hand Matter Chat Side Panel (`.main-panel.has-right-chat`, `.right-chat-panel`)**:
+  - Active on **Matter Overview**, **Case mapping**, **Chronology**, **Tabular review**, **Notes**, **Hearing prep**, and **Drafts** (excluded on **Documents**, **All Matters**, and **Global library**).
+  - Opens automatically when a conversation is active (`submittedQuery || activeChat`), keeping the current chat intact without refreshing; stays hidden when no chat is open.
+  - On **Matter Overview**, **Chronology**, and **Case mapping**, the top header displays an **Ask Anything** toggle button (replacing `Connect ERP` in the header) that hides or unhides `.right-chat-panel` in place without navigating back to the home page.
+  - Clicking **History** inside `.right-chat-panel` opens `.right-chat-history-overlay` (`top: 49px; left: 0; right: 36px; bottom: 0;`) rendering the exact shared Home Sidebar (`renderChatSidebarPane(true)`) with a `36px` right-hand gap and a click-outside scrim (`.right-chat-history-scrim`) to auto-close.
 - **ERP System Connector (`src/lib/erp/scraper.ts`, `src/app/api/erp/connect`, `src/app/api/erp/time-entry`)**:
   - `ErpIntegrationModal` connects to user-supplied ERP portals via server-side form scraping (with CSRF/cookie handling and explicit CAPTCHA/JS-encryption detection), syncing matters, hearing dates, and documents into LawVriksh, plus a sample MPHC ERP preview mode.
   - `ErpTimeEntryModal` pushes billable time entries from **Matter Overview** and the **Floating Tools Dock** (`Log Time to ERP`).
