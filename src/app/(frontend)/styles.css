@@ -10775,16 +10775,16 @@ html[data-theme='dark'] .context-pill.is-research-active {
   color: #f4a384 !important;
 }
 
-/* Dimmed & Disabled Floating Dock when No Matter is Selected */
+/* Dimmed & Disabled Floating Dock when No Matter is Selected (still draggable!) */
 .floating-tools-dock-container.is-dock-disabled .floating-tools-island {
-  opacity: 0.48 !important;
+  opacity: 0.55 !important;
   filter: saturate(0.75);
+  cursor: grab;
 }
 
 .floating-tools-dock-container.is-dock-disabled .floating-dock-btn,
 .floating-tools-dock-container.is-dock-disabled .floating-matter-tag {
-  pointer-events: none !important;
-  cursor: not-allowed !important;
+  cursor: grab !important;
 }
 
 /* Pastel Circular Floating Dock Buttons (Reference Style) */
@@ -11199,19 +11199,31 @@ html[data-theme='dark'] .overview-milestone-stepper .stepper-line {
   background: #2e2b26 !important;
 }
 
-/* Right-Hand Matter Chat Side Panel (Overview, Case Mapping, Chronology, etc.) */
-.main-panel.has-right-chat {
+/* Right-Hand Matter Chat Side Panel (Smooth Premium Slide & Glide) */
+.main-panel {
   flex-direction: row !important;
   align-items: stretch !important;
 }
 
-.main-panel.has-right-chat > .workspace {
+.main-panel > .workspace {
   flex: 1 1 0% !important;
   min-width: 0 !important;
+  transition: padding 320ms cubic-bezier(0.22, 1, 0.36, 1) !important;
 }
 
 .overview-workspace-shell {
   padding-bottom: 92px !important;
+}
+
+@keyframes right-chat-inner-glide {
+  from {
+    opacity: 0;
+    transform: translateX(28px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0) scale(1);
+  }
 }
 
 .right-chat-panel {
@@ -11223,16 +11235,32 @@ html[data-theme='dark'] .overview-milestone-stepper .stepper-line {
   height: calc(100vh - 54px);
   background: #faf8f4;
   border-left: 1px solid #e2ddd4;
-  transition: width 260ms cubic-bezier(0.22, 1, 0.36, 1), min-width 260ms cubic-bezier(0.22, 1, 0.36, 1), opacity 220ms ease;
+  transform: translateX(0);
+  opacity: 1;
+  transition:
+    width 360ms cubic-bezier(0.22, 1, 0.36, 1),
+    min-width 360ms cubic-bezier(0.22, 1, 0.36, 1),
+    max-width 360ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 360ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 260ms ease,
+    border-color 260ms ease;
   overflow: hidden;
   z-index: 35;
+  will-change: width, transform, opacity;
+}
+
+.right-chat-panel.is-open > .right-chat-header,
+.right-chat-panel.is-open > .right-chat-body,
+.right-chat-panel.is-open > .right-chat-composer {
+  animation: right-chat-inner-glide 360ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .right-chat-panel.is-closed {
   width: 0;
   min-width: 0;
   max-width: 0;
-  border-left: none;
+  border-left-color: transparent;
+  transform: translateX(24px);
   opacity: 0;
   pointer-events: none;
 }
@@ -11591,4 +11619,57 @@ html[data-theme='dark'] .right-history-recent-row.selected {
   border: none;
   z-index: 44;
   cursor: pointer;
+}
+
+/* Dark Mode: Selected Recent Chat & Matter Hover Action Backdrop */
+html[data-theme='dark'] .recent-chat-row {
+  color: #e4dfd5 !important;
+}
+
+html[data-theme='dark'] .recent-chat-row:hover {
+  background: #24211c !important;
+}
+
+html[data-theme='dark'] .recent-chat-row.selected {
+  background: #2c2620 !important;
+  border-color: #4a3f34 !important;
+  color: #ffffff !important;
+}
+
+html[data-theme='dark'] .recent-chat-row.selected .recent-chat-title,
+html[data-theme='dark'] .recent-chat-row .recent-chat-title {
+  color: #ece8df !important;
+}
+
+html[data-theme='dark'] .recent-chat-row.selected .recent-chat-title {
+  color: #ffffff !important;
+}
+
+html[data-theme='dark'] .recent-chat-row small {
+  color: #9e9688 !important;
+}
+
+html[data-theme='dark'] .project-row-actions,
+html[data-theme='dark'] .matter-chat-row-actions,
+html[data-theme='dark'] .recent-chat-row-actions {
+  background: linear-gradient(90deg, rgba(36, 33, 28, 0) 0%, rgba(36, 33, 28, 0.92) 28%, #24211c 100%) !important;
+}
+
+html[data-theme='dark'] .project-row.selected .project-row-actions,
+html[data-theme='dark'] .matter-chat-row.selected .matter-chat-row-actions,
+html[data-theme='dark'] .recent-chat-row.selected .recent-chat-row-actions {
+  background: linear-gradient(90deg, rgba(44, 38, 32, 0) 0%, rgba(44, 38, 32, 0.94) 28%, #2c2620 100%) !important;
+}
+
+html[data-theme='dark'] .project-row-actions button,
+html[data-theme='dark'] .matter-chat-row-actions button,
+html[data-theme='dark'] .recent-chat-row-actions button {
+  color: #cfc8be !important;
+}
+
+html[data-theme='dark'] .project-row-actions button:hover,
+html[data-theme='dark'] .matter-chat-row-actions button:hover,
+html[data-theme='dark'] .recent-chat-row-actions button:hover {
+  background: #363029 !important;
+  color: #ffffff !important;
 }

@@ -22,6 +22,7 @@ type IconName =
   | 'clock'
   | 'close'
   | 'draft'
+  | 'expand'
   | 'file'
   | 'folder'
   | 'globe'
@@ -68,6 +69,7 @@ function Icon({ name, size = 18 }: { name: IconName; size?: number }) {
     clock: <><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></>,
     close: <><path d="m6 6 12 12" /><path d="M18 6 6 18" /></>,
     draft: <><path d="M12 19l7-7 3 3-7 7-3-3z" /><path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z" /><path d="M2 2l7.586 7.586" /><circle cx="11" cy="11" r="2" /></>,
+    expand: <><polyline points="15 3 21 3 21 9" /><polyline points="9 21 3 21 3 15" /><line x1="21" y1="3" x2="14" y2="10" /><line x1="3" y1="21" x2="10" y2="14" /></>,
     file: <><path d="M6 2h8l4 4v16H6z" /><path d="M14 2v5h5M9 13h6M9 17h6" /></>,
     folder: <path d="M3 7h7l2 2h9v10H3z" />,
     globe: <><circle cx="12" cy="12" r="10" /><line x1="2" y1="12" x2="22" y2="12" /><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" /></>,
@@ -342,9 +344,8 @@ export default function App() {
     setErpMattersMap({})
   }
 
-  const handleDockPointerDown = (e: React.PointerEvent) => {
+  const handleDockPointerDown = (e: React.PointerEvent, clickedOverviewTag = false) => {
     if (e.button !== 0) return
-    e.preventDefault()
     e.stopPropagation()
     const startX = e.clientX
     const startY = e.clientY
@@ -383,11 +384,19 @@ export default function App() {
       window.removeEventListener('pointerup', onPointerUp)
 
       if (!moved) {
-        if (activeFloatingMatter) {
+        if (clickedOverviewTag && activeFloatingMatter) {
           openMatterOverview(activeFloatingMatter, 'overview', true)
         }
         return
       }
+
+      // Suppress the synthetic click on whichever tool button the pointer started on
+      const suppressClick = (clickEv: MouseEvent) => {
+        clickEv.preventDefault()
+        clickEv.stopPropagation()
+      }
+      window.addEventListener('click', suppressClick, { capture: true, once: true })
+      window.setTimeout(() => window.removeEventListener('click', suppressClick, { capture: true }), 50)
 
       setIsDraggingDock(false)
       setDockDragPos(null)
@@ -3807,11 +3816,11 @@ export default function App() {
           )}
         </section>
 
-        {showRightChatPanel && (
-          <aside
-            aria-label="Matter chat side panel"
-            className="right-chat-panel is-open"
-          >
+        <aside
+          aria-hidden={!showRightChatPanel}
+          aria-label="Matter chat side panel"
+          className={`right-chat-panel ${showRightChatPanel ? 'is-open' : 'is-closed'}`}
+        >
             <div className="right-chat-header">
               <div className="right-chat-header-left">
                 <button
@@ -3838,14 +3847,29 @@ export default function App() {
                   <span>New chat</span>
                 </button>
               </div>
-              <button
-                aria-label="Close chat panel"
-                className="right-chat-close-btn"
-                onClick={() => setRightChatPanelOpen(false)}
-                type="button"
-              >
-                <Icon name="close" size={14} />
-              </button>
+              <div className="right-chat-header-right" style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+                <button
+                  aria-label="Expand chat to full homepage"
+                  className="right-chat-close-btn"
+                  onClick={() => {
+                    setRightChatHistoryOpen(false)
+                    setActiveTool('Ask LawVriksh')
+                  }}
+                  title="Expand to full chat view"
+                  type="button"
+                >
+                  <Icon name="expand" size={14} />
+                </button>
+                <button
+                  aria-label="Close chat panel"
+                  className="right-chat-close-btn"
+                  onClick={() => setRightChatPanelOpen(false)}
+                  title="Close chat panel"
+                  type="button"
+                >
+                  <Icon name="close" size={14} />
+                </button>
+              </div>
             </div>
 
             {rightChatHistoryOpen && (
@@ -3955,14 +3979,13 @@ export default function App() {
                 </button>
               </div>
             </form>
-          </aside>
-        )}
+        </aside>
       </main>
 
       {
                       activeTool !== 'Global library' && activeTool !== 'Playbooks' && activeTool !== 'All Matters' && (
                         <>
-                          {isDraggingDock && activeFloatingMatter && (
+                          {isDraggingDock && (
                             <div
                               className="dock-pill-targets-overlay"
                               style={
@@ -4000,16 +4023,16 @@ export default function App() {
                                   } as React.CSSProperties)
                             }
                           >
-                            <div className="floating-tools-island">
+                            <div
+                              className="floating-tools-island"
+                              onPointerDown={(e) => handleDockPointerDown(e, false)}
+                              style={{ cursor: isDraggingDock ? 'grabbing' : 'grab' }}
+                            >
                               <button
                                 className={`floating-matter-tag ${activeTool === 'Overview' ? 'is-overview-active' : ''}`}
-                                disabled={!activeFloatingMatter}
-                                onPointerDown={(e) => {
-                                  if (!activeFloatingMatter) return
-                                  handleDockPointerDown(e)
-                                }}
-                                style={{ cursor: !activeFloatingMatter ? 'not-allowed' : isDraggingDock ? 'grabbing' : 'pointer' }}
-                                title={activeFloatingMatter ? `${activeFloatingMatter} — Click for Matter Overview, or hold & drag to move` : 'Select a matter to enable tools'}
+                                onPointerDown={(e) => handleDockPointerDown(e, true)}
+                                style={{ cursor: isDraggingDock ? 'grabbing' : activeFloatingMatter ? 'pointer' : 'grab' }}
+                                title={activeFloatingMatter ? `${activeFloatingMatter} — Click for Matter Overview, or hold & drag anywhere on dock to move` : 'Hold & drag anywhere on dock to move'}
                                 type="button"
                               >
                                 <span>{activeFloatingMatter ? floatingMatterInitials : '—'}</span>
@@ -4021,7 +4044,7 @@ export default function App() {
                               <button
                                 className={`floating-dock-btn ${activeTool === 'Documents' ? 'active' : ''}`}
                                 data-label="Documents"
-                                disabled={!activeFloatingMatter}
+                                aria-disabled={!activeFloatingMatter}
                                 onClick={() => { if (!activeFloatingMatter) return; setMatter(activeFloatingMatter); openTool(matterTools[1]) }}
                                 title={activeFloatingMatter ? `Documents (${floatingMatterDocumentCount})` : 'Select a matter first'}
                                 type="button"
@@ -4033,7 +4056,7 @@ export default function App() {
                               <button
                                 className={`floating-dock-btn ${activeTool === 'Case mapping' ? 'active' : ''}`}
                                 data-label="Case mapping"
-                                disabled={!activeFloatingMatter}
+                                aria-disabled={!activeFloatingMatter}
                                 onClick={() => { if (!activeFloatingMatter) return; setMatter(activeFloatingMatter); openTool(matterTools[2]) }}
                                 title={activeFloatingMatter ? 'Case mapping' : 'Select a matter first'}
                                 type="button"
@@ -4044,7 +4067,7 @@ export default function App() {
                               <button
                                 className={`floating-dock-btn ${activeTool === 'Chronology' ? 'active' : ''}`}
                                 data-label="Chronology"
-                                disabled={!activeFloatingMatter}
+                                aria-disabled={!activeFloatingMatter}
                                 onClick={() => { if (!activeFloatingMatter) return; setMatter(activeFloatingMatter); openTool(matterTools[3]) }}
                                 title={activeFloatingMatter ? 'Chronology' : 'Select a matter first'}
                                 type="button"
@@ -4086,7 +4109,7 @@ export default function App() {
                                   <button
                                     className={`floating-dock-btn ${activeTool === toolId ? 'active' : ''}`}
                                     data-label={toolId}
-                                    disabled={!activeFloatingMatter}
+                                    aria-disabled={!activeFloatingMatter}
                                     key={toolId}
                                     onClick={item.run}
                                     title={activeFloatingMatter ? item.label : 'Select a matter first'}
@@ -4102,7 +4125,7 @@ export default function App() {
                               <button
                                 className={`floating-dock-btn more-btn ${floatingDockExpanded ? 'active' : ''}`}
                                 data-label="More actions"
-                                disabled={!activeFloatingMatter}
+                                aria-disabled={!activeFloatingMatter}
                                 onClick={() => activeFloatingMatter && setFloatingDockExpanded(!floatingDockExpanded)}
                                 title={activeFloatingMatter ? 'More matter tools' : 'Select a matter first'}
                                 type="button"
