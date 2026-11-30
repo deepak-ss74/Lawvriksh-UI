@@ -2,6 +2,9 @@
 
 import React, { useState } from 'react'
 import type {
+  ErpCaseRecord,
+  ErpCaseUpdate,
+  ErpCauseListItem,
   ErpConnectResponse,
   ErpMatterMetadata,
   ErpRoleScope,
@@ -28,60 +31,491 @@ type ErpIntegrationModalProps = {
     roleScope: ErpRoleScope
     matters: ErpMatterMetadata[]
     documents: ErpSyncedDocument[]
+    causeList: ErpCauseListItem[]
+    myCases: ErpCaseRecord[]
+    caseUpdates: ErpCaseUpdate[]
     isSample?: boolean
   }) => void
   onDisconnect: () => void
 }
 
-const SAMPLE_MPHC_MATTERS: ErpMatterMetadata[] = [
+export const SAMPLE_MPHC_CASES: ErpCaseRecord[] = [
   {
+    id: 'case-wp-14820',
     caseNumber: 'WP/14820/2026',
     matterName: 'MPHC WP 14820/2026 — Verma Infrastructure',
-    court: 'High Court of MP (Jabalpur Bench)',
+    court: 'High Court of Madhya Pradesh',
+    bench: 'Jabalpur Bench',
     nextHearingDate: '2026-12-08',
     stage: 'Arguments / Interim Relief',
     opposingParty: 'State of Madhya Pradesh & Ors.',
     assignedRole: 'Lead Counsel',
     sourceUrl: 'https://erp.mphc.gov.in/',
     lastSyncedAt: new Date().toISOString(),
+    documents: [
+      {
+        name: 'MPHC_WP_14820_2026_Order_Sheet.pdf',
+        matter: 'MPHC WP 14820/2026 — Verma Infrastructure',
+        detail: 'Synced from erp.mphc.gov.in • Order Sheet',
+        tone: 'accent',
+        size: '412 KB',
+        docKind: 'order-sheet',
+      },
+      {
+        name: 'Cause_List_Notice_WP_14820.pdf',
+        matter: 'MPHC WP 14820/2026 — Verma Infrastructure',
+        detail: 'Synced from erp.mphc.gov.in • Case Document',
+        tone: 'warm',
+        size: '188 KB',
+        docKind: 'document',
+      },
+      {
+        name: 'MPHC_Writ_Compliance_SOP.pdf',
+        matter: 'MPHC WP 14820/2026 — Verma Infrastructure',
+        detail: 'Synced from erp.mphc.gov.in • SOP',
+        tone: 'neutral',
+        size: '240 KB',
+        docKind: 'sop',
+      },
+    ],
   },
   {
+    id: 'case-bpl-7712',
+    caseNumber: 'MCRC/7712/2026',
+    matterName: 'MPHC MCRC 7712/2026 — Bhopal Smart Infra',
+    court: 'District & High Court Bench',
+    bench: 'Bhopal Bench',
+    nextHearingDate: '2026-12-11',
+    stage: 'Final Arguments & Compliance',
+    opposingParty: 'Bhopal Municipal Authority',
+    assignedRole: 'Lead Counsel',
+    sourceUrl: 'https://erp.mphc.gov.in/',
+    lastSyncedAt: new Date().toISOString(),
+    documents: [
+      {
+        name: 'Bhopal_MCRC_7712_Interim_Order.pdf',
+        matter: 'MPHC MCRC 7712/2026 — Bhopal Smart Infra',
+        detail: 'Synced from erp.mphc.gov.in • Order Sheet',
+        tone: 'accent',
+        size: '355 KB',
+        docKind: 'order-sheet',
+      },
+      {
+        name: 'Bhopal_Hearing_SOP_Checklist.pdf',
+        matter: 'MPHC MCRC 7712/2026 — Bhopal Smart Infra',
+        detail: 'Synced from erp.mphc.gov.in • SOP',
+        tone: 'warm',
+        size: '196 KB',
+        docKind: 'sop',
+      },
+    ],
+  },
+  {
+    id: 'case-cra-4192',
     caseNumber: 'CRA/4192/2026',
     matterName: 'MPHC CRA 4192/2026 — Narmada Logistics',
-    court: 'High Court of MP (Indore Bench)',
+    court: 'High Court of Madhya Pradesh',
+    bench: 'Indore Bench',
     nextHearingDate: '2026-12-14',
     stage: 'Admission & Stay Application',
     opposingParty: 'Commercial Tax Dept.',
     assignedRole: 'Assigned Associate',
     sourceUrl: 'https://erp.mphc.gov.in/',
     lastSyncedAt: new Date().toISOString(),
+    documents: [
+      {
+        name: 'CRA_4192_Stay_Petition_Copy.pdf',
+        matter: 'MPHC CRA 4192/2026 — Narmada Logistics',
+        detail: 'Synced from erp.mphc.gov.in • Petition',
+        tone: 'neutral',
+        size: '960 KB',
+        docKind: 'document',
+      },
+    ],
+  },
+  {
+    id: 'case-wp-15204',
+    caseNumber: 'WP/15204/2026',
+    matterName: 'MPHC WP 15204/2026 — Malwa Solar Energy',
+    court: 'High Court of Madhya Pradesh',
+    bench: 'Indore Bench',
+    nextHearingDate: '2026-12-15',
+    stage: 'Notice & Reply Filing',
+    opposingParty: 'MPPMCL & State Power Grid',
+    assignedRole: 'Lead Counsel',
+    sourceUrl: 'https://erp.mphc.gov.in/',
+    lastSyncedAt: new Date().toISOString(),
+    documents: [
+      {
+        name: 'WP_15204_Notice_Order.pdf',
+        matter: 'MPHC WP 15204/2026 — Malwa Solar Energy',
+        detail: 'Synced from erp.mphc.gov.in • Order Sheet',
+        tone: 'accent',
+        size: '310 KB',
+        docKind: 'order-sheet',
+      },
+    ],
+  },
+  {
+    id: 'case-fa-8841',
+    caseNumber: 'FA/8841/2026',
+    matterName: 'MPHC FA 8841/2026 — Vindhya Steel Works',
+    court: 'High Court of Madhya Pradesh',
+    bench: 'Jabalpur Bench',
+    nextHearingDate: '2026-12-16',
+    stage: 'Final Hearing',
+    opposingParty: 'BHEL Ancillary Unit',
+    assignedRole: 'Lead Counsel',
+    sourceUrl: 'https://erp.mphc.gov.in/',
+    lastSyncedAt: new Date().toISOString(),
+    documents: [
+      {
+        name: 'FA_8841_Paperbook_Main.pdf',
+        matter: 'MPHC FA 8841/2026 — Vindhya Steel Works',
+        detail: 'Synced from erp.mphc.gov.in • Case Document',
+        tone: 'neutral',
+        size: '1.8 MB',
+        docKind: 'document',
+      },
+    ],
+  },
+  {
+    id: 'case-mcrc-9103',
+    caseNumber: 'MCRC/9103/2026',
+    matterName: 'MPHC MCRC 9103/2026 — Chambal Agro Traders',
+    court: 'High Court of Madhya Pradesh',
+    bench: 'Gwalior Bench',
+    nextHearingDate: '2026-12-17',
+    stage: 'Quashing Petition (482)',
+    opposingParty: 'Economic Offences Wing',
+    assignedRole: 'Assigned Associate',
+    sourceUrl: 'https://erp.mphc.gov.in/',
+    lastSyncedAt: new Date().toISOString(),
+    documents: [
+      {
+        name: 'MCRC_9103_Status_Quo_Order.pdf',
+        matter: 'MPHC MCRC 9103/2026 — Chambal Agro Traders',
+        detail: 'Synced from erp.mphc.gov.in • Order Sheet',
+        tone: 'accent',
+        size: '275 KB',
+        docKind: 'order-sheet',
+      },
+    ],
+  },
+  {
+    id: 'case-mp-3310',
+    caseNumber: 'MP/3310/2026',
+    matterName: 'MPHC MP 3310/2026 — Betwa Builders Pvt Ltd',
+    court: 'High Court of Madhya Pradesh',
+    bench: 'Bhopal Bench',
+    nextHearingDate: '2026-12-18',
+    stage: 'Article 227 Supervisory',
+    opposingParty: 'RERA Appellate Respondent',
+    assignedRole: 'Lead Counsel',
+    sourceUrl: 'https://erp.mphc.gov.in/',
+    lastSyncedAt: new Date().toISOString(),
+    documents: [
+      {
+        name: 'MP_3310_RERA_Compliance_SOP.pdf',
+        matter: 'MPHC MP 3310/2026 — Betwa Builders Pvt Ltd',
+        detail: 'Synced from erp.mphc.gov.in • SOP',
+        tone: 'warm',
+        size: '220 KB',
+        docKind: 'sop',
+      },
+    ],
+  },
+  {
+    id: 'case-wa-1190',
+    caseNumber: 'WA/1190/2026',
+    matterName: 'MPHC WA 1190/2026 — Satpura Mining Corp',
+    court: 'Division Bench • MPHC',
+    bench: 'Jabalpur Bench',
+    nextHearingDate: '2026-12-19',
+    stage: 'Writ Appeal Admission',
+    opposingParty: 'Dept. of Mineral Resources',
+    assignedRole: 'Lead Counsel',
+    sourceUrl: 'https://erp.mphc.gov.in/',
+    lastSyncedAt: new Date().toISOString(),
+    documents: [
+      {
+        name: 'WA_1190_Division_Bench_Order.pdf',
+        matter: 'MPHC WA 1190/2026 — Satpura Mining Corp',
+        detail: 'Synced from erp.mphc.gov.in • Order Sheet',
+        tone: 'accent',
+        size: '390 KB',
+        docKind: 'order-sheet',
+      },
+    ],
+  },
+  {
+    id: 'case-aa-5402',
+    caseNumber: 'AA/5402/2026',
+    matterName: 'MPHC AA 5402/2026 — Rewa Expressway JV',
+    court: 'Commercial Appellate Division',
+    bench: 'Jabalpur Bench',
+    nextHearingDate: '2026-12-21',
+    stage: 'Section 37 Arbitration Appeal',
+    opposingParty: 'MPRDC Authority',
+    assignedRole: 'Lead Counsel',
+    sourceUrl: 'https://erp.mphc.gov.in/',
+    lastSyncedAt: new Date().toISOString(),
+    documents: [
+      {
+        name: 'AA_5402_Arbitral_Award_Copy.pdf',
+        matter: 'MPHC AA 5402/2026 — Rewa Expressway JV',
+        detail: 'Synced from erp.mphc.gov.in • Case Document',
+        tone: 'neutral',
+        size: '1.4 MB',
+        docKind: 'document',
+      },
+    ],
+  },
+  {
+    id: 'case-wp-16105',
+    caseNumber: 'WP/16105/2026',
+    matterName: 'MPHC WP 16105/2026 — Ujjain Dairy Co-op',
+    court: 'High Court of Madhya Pradesh',
+    bench: 'Indore Bench',
+    nextHearingDate: '2026-12-22',
+    stage: 'Tax Assessment Challenge',
+    opposingParty: 'Commissioner of GST',
+    assignedRole: 'Assigned Associate',
+    sourceUrl: 'https://erp.mphc.gov.in/',
+    lastSyncedAt: new Date().toISOString(),
+    documents: [
+      {
+        name: 'WP_16105_GST_ShowCause_SOP.pdf',
+        matter: 'MPHC WP 16105/2026 — Ujjain Dairy Co-op',
+        detail: 'Synced from erp.mphc.gov.in • SOP',
+        tone: 'warm',
+        size: '205 KB',
+        docKind: 'sop',
+      },
+    ],
+  },
+  {
+    id: 'case-conc-204',
+    caseNumber: 'CONC/204/2026',
+    matterName: 'MPHC CONC 204/2026 — Gwalior Textiles Ltd',
+    court: 'High Court of Madhya Pradesh',
+    bench: 'Gwalior Bench',
+    nextHearingDate: '2026-12-23',
+    stage: 'Contempt Notice Issued',
+    opposingParty: 'Municipal Commissioner Gwalior',
+    assignedRole: 'Lead Counsel',
+    sourceUrl: 'https://erp.mphc.gov.in/',
+    lastSyncedAt: new Date().toISOString(),
+    documents: [
+      {
+        name: 'CONC_204_Contempt_Order.pdf',
+        matter: 'MPHC CONC 204/2026 — Gwalior Textiles Ltd',
+        detail: 'Synced from erp.mphc.gov.in • Order Sheet',
+        tone: 'accent',
+        size: '295 KB',
+        docKind: 'order-sheet',
+      },
+    ],
+  },
+  {
+    id: 'case-wp-16990',
+    caseNumber: 'WP/16990/2026',
+    matterName: 'MPHC WP 16990/2026 — Bhopal MedTech Labs',
+    court: 'High Court of Madhya Pradesh',
+    bench: 'Bhopal Bench',
+    nextHearingDate: '2026-12-26',
+    stage: 'Tender Disqualification Stay',
+    opposingParty: 'MP Health Services Corp',
+    assignedRole: 'Lead Counsel',
+    sourceUrl: 'https://erp.mphc.gov.in/',
+    lastSyncedAt: new Date().toISOString(),
+    documents: [
+      {
+        name: 'WP_16990_Tender_Stay_Order.pdf',
+        matter: 'MPHC WP 16990/2026 — Bhopal MedTech Labs',
+        detail: 'Synced from erp.mphc.gov.in • Order Sheet',
+        tone: 'accent',
+        size: '340 KB',
+        docKind: 'order-sheet',
+      },
+    ],
   },
 ]
 
-const SAMPLE_MPHC_DOCUMENTS: ErpSyncedDocument[] = [
+export const SAMPLE_MPHC_CAUSE_LIST: ErpCauseListItem[] = [
   {
-    name: 'MPHC_WP_14820_2026_Order_Sheet.pdf',
-    matter: 'MPHC WP 14820/2026 — Verma Infrastructure',
-    detail: 'Synced from erp.mphc.gov.in • Certified Order',
-    tone: 'accent',
-    size: '412 KB',
-    sourceUrl: 'https://erp.mphc.gov.in/',
+    id: 'cl-1',
+    serialNo: 'Item 14',
+    caseNumber: 'WP/14820/2026',
+    caseTitle: 'MPHC WP 14820/2026 — Verma Infrastructure',
+    court: 'High Court of MP • Courtroom 4',
+    bench: 'Jabalpur Bench',
+    hearingDate: '2026-12-08',
+    stage: 'Arguments / Interim Relief',
+    orderPdfName: 'MPHC_WP_14820_2026_Order_Sheet.pdf',
+    hasNewOrder: true,
   },
   {
-    name: 'Cause_List_Notice_WP_14820.pdf',
-    matter: 'MPHC WP 14820/2026 — Verma Infrastructure',
-    detail: 'Synced from erp.mphc.gov.in • Cause List',
-    tone: 'warm',
-    size: '188 KB',
-    sourceUrl: 'https://erp.mphc.gov.in/',
+    id: 'cl-2',
+    serialNo: 'Item 07',
+    caseNumber: 'MCRC/7712/2026',
+    caseTitle: 'MPHC MCRC 7712/2026 — Bhopal Smart Infra',
+    court: 'Bhopal Commercial Bench • Hall 2',
+    bench: 'Bhopal Bench',
+    hearingDate: '2026-12-11',
+    stage: 'Final Arguments & Compliance',
+    orderPdfName: 'Bhopal_MCRC_7712_Interim_Order.pdf',
+    hasNewOrder: true,
   },
   {
-    name: 'CRA_4192_Stay_Petition_Copy.pdf',
-    matter: 'MPHC CRA 4192/2026 — Narmada Logistics',
-    detail: 'Synced from erp.mphc.gov.in • Petition',
-    tone: 'neutral',
-    size: '960 KB',
-    sourceUrl: 'https://erp.mphc.gov.in/',
+    id: 'cl-3',
+    serialNo: 'Item 29',
+    caseNumber: 'CRA/4192/2026',
+    caseTitle: 'MPHC CRA 4192/2026 — Narmada Logistics',
+    court: 'High Court of MP • Courtroom 11',
+    bench: 'Indore Bench',
+    hearingDate: '2026-12-14',
+    stage: 'Admission & Stay Application',
+    hasNewOrder: false,
+  },
+  {
+    id: 'cl-4',
+    serialNo: 'Item 18',
+    caseNumber: 'WP/15204/2026',
+    caseTitle: 'MPHC WP 15204/2026 — Malwa Solar Energy',
+    court: 'High Court of MP • Courtroom 6',
+    bench: 'Indore Bench',
+    hearingDate: '2026-12-15',
+    stage: 'Notice & Reply Filing',
+    orderPdfName: 'WP_15204_Notice_Order.pdf',
+    hasNewOrder: true,
+  },
+  {
+    id: 'cl-5',
+    serialNo: 'Item 03',
+    caseNumber: 'FA/8841/2026',
+    caseTitle: 'MPHC FA 8841/2026 — Vindhya Steel Works',
+    court: 'High Court of MP • Courtroom 2',
+    bench: 'Jabalpur Bench',
+    hearingDate: '2026-12-16',
+    stage: 'Final Hearing',
+    hasNewOrder: false,
+  },
+  {
+    id: 'cl-6',
+    serialNo: 'Item 22',
+    caseNumber: 'MCRC/9103/2026',
+    caseTitle: 'MPHC MCRC 9103/2026 — Chambal Agro Traders',
+    court: 'High Court of MP • Courtroom 8',
+    bench: 'Gwalior Bench',
+    hearingDate: '2026-12-17',
+    stage: 'Quashing Petition (482)',
+    orderPdfName: 'MCRC_9103_Status_Quo_Order.pdf',
+    hasNewOrder: true,
+  },
+  {
+    id: 'cl-7',
+    serialNo: 'Item 11',
+    caseNumber: 'MP/3310/2026',
+    caseTitle: 'MPHC MP 3310/2026 — Betwa Builders Pvt Ltd',
+    court: 'Bhopal Commercial Bench • Hall 1',
+    bench: 'Bhopal Bench',
+    hearingDate: '2026-12-18',
+    stage: 'Article 227 Supervisory',
+    hasNewOrder: false,
+  },
+  {
+    id: 'cl-8',
+    serialNo: 'Item 05',
+    caseNumber: 'WA/1190/2026',
+    caseTitle: 'MPHC WA 1190/2026 — Satpura Mining Corp',
+    court: 'Division Bench • Courtroom 1',
+    bench: 'Jabalpur Bench',
+    hearingDate: '2026-12-19',
+    stage: 'Writ Appeal Admission',
+    orderPdfName: 'WA_1190_Division_Bench_Order.pdf',
+    hasNewOrder: true,
+  },
+  {
+    id: 'cl-9',
+    serialNo: 'Item 16',
+    caseNumber: 'AA/5402/2026',
+    caseTitle: 'MPHC AA 5402/2026 — Rewa Expressway JV',
+    court: 'Commercial Division • Courtroom 3',
+    bench: 'Jabalpur Bench',
+    hearingDate: '2026-12-21',
+    stage: 'Section 37 Arbitration Appeal',
+    hasNewOrder: false,
+  },
+  {
+    id: 'cl-10',
+    serialNo: 'Item 27',
+    caseNumber: 'WP/16105/2026',
+    caseTitle: 'MPHC WP 16105/2026 — Ujjain Dairy Co-op',
+    court: 'High Court of MP • Courtroom 9',
+    bench: 'Indore Bench',
+    hearingDate: '2026-12-22',
+    stage: 'Tax Assessment Challenge',
+    hasNewOrder: false,
+  },
+  {
+    id: 'cl-11',
+    serialNo: 'Item 09',
+    caseNumber: 'CONC/204/2026',
+    caseTitle: 'MPHC CONC 204/2026 — Gwalior Textiles Ltd',
+    court: 'High Court of MP • Courtroom 5',
+    bench: 'Gwalior Bench',
+    hearingDate: '2026-12-23',
+    stage: 'Contempt Notice Issued',
+    orderPdfName: 'CONC_204_Contempt_Order.pdf',
+    hasNewOrder: true,
+  },
+  {
+    id: 'cl-12',
+    serialNo: 'Item 12',
+    caseNumber: 'WP/16990/2026',
+    caseTitle: 'MPHC WP 16990/2026 — Bhopal MedTech Labs',
+    court: 'Bhopal Bench • Hall 3',
+    bench: 'Bhopal Bench',
+    hearingDate: '2026-12-26',
+    stage: 'Tender Disqualification Stay',
+    orderPdfName: 'WP_16990_Tender_Stay_Order.pdf',
+    hasNewOrder: true,
+  },
+]
+
+export const SAMPLE_MPHC_UPDATES: ErpCaseUpdate[] = [
+  {
+    id: 'upd-1',
+    caseNumber: 'MCRC/7712/2026',
+    matterName: 'MPHC MCRC 7712/2026 — Bhopal Smart Infra',
+    bench: 'Bhopal Bench',
+    updateType: 'order',
+    title: 'New Order Sheet Uploaded: Bhopal_MCRC_7712_Interim_Order.pdf',
+    detail: 'Interim compliance direction issued; next listing confirmed for 11 Dec 2026.',
+    timestamp: '10 mins ago',
+    pdfName: 'Bhopal_MCRC_7712_Interim_Order.pdf',
+  },
+  {
+    id: 'upd-2',
+    caseNumber: 'WP/14820/2026',
+    matterName: 'MPHC WP 14820/2026 — Verma Infrastructure',
+    bench: 'Jabalpur Bench',
+    updateType: 'listing',
+    title: 'Listed on Daily Cause List (Item 14)',
+    detail: 'Courtroom 4 • Arguments / Interim Relief scheduled for 08 Dec 2026.',
+    timestamp: '1 hr ago',
+    pdfName: 'Cause_List_Notice_WP_14820.pdf',
+  },
+  {
+    id: 'upd-3',
+    caseNumber: 'CRA/4192/2026',
+    matterName: 'MPHC CRA 4192/2026 — Narmada Logistics',
+    bench: 'Indore Bench',
+    updateType: 'hearing',
+    title: 'Next Hearing Date Confirmed: 14 Dec 2026',
+    detail: 'Admission & Stay Application listed before Courtroom 11.',
+    timestamp: 'Yesterday',
   },
 ]
 
@@ -153,6 +587,9 @@ export function ErpIntegrationModal({
         roleScope,
         matters: data.matters || [],
         documents: data.documents || [],
+        causeList: data.causeList || [],
+        myCases: data.myCases || [],
+        caseUpdates: data.caseUpdates || [],
       })
     } catch {
       setStatusMessage({
@@ -165,15 +602,31 @@ export function ErpIntegrationModal({
   }
 
   function handleLoadSampleSync() {
-    const filteredMatters =
+    const filteredCases =
       roleScope === 'associate'
-        ? SAMPLE_MPHC_MATTERS.filter((m) => m.assignedRole === 'Assigned Associate')
-        : SAMPLE_MPHC_MATTERS
+        ? SAMPLE_MPHC_CASES.filter((c) => c.assignedRole === 'Assigned Associate')
+        : SAMPLE_MPHC_CASES
 
-    const allowedMatterNames = new Set(filteredMatters.map((m) => m.matterName))
-    const filteredDocs = syncOptions.syncDocuments
-      ? SAMPLE_MPHC_DOCUMENTS.filter((d) => allowedMatterNames.has(d.matter))
-      : []
+    const allowedMatterNames = new Set(filteredCases.map((c) => c.matterName))
+    const filteredMatters: ErpMatterMetadata[] = filteredCases.map((c) => ({
+      caseNumber: c.caseNumber,
+      matterName: c.matterName,
+      court: c.court,
+      bench: c.bench,
+      nextHearingDate: c.nextHearingDate,
+      stage: c.stage,
+      opposingParty: c.opposingParty,
+      assignedRole: c.assignedRole,
+      sourceUrl: c.sourceUrl,
+      lastSyncedAt: c.lastSyncedAt,
+    }))
+    const filteredDocs = filteredCases.flatMap((c) => c.documents)
+    const filteredCauseList = SAMPLE_MPHC_CAUSE_LIST.filter((cl) =>
+      allowedMatterNames.has(cl.caseTitle),
+    )
+    const filteredUpdates = SAMPLE_MPHC_UPDATES.filter((u) =>
+      allowedMatterNames.has(u.matterName),
+    )
 
     onSyncSuccess({
       erpUrl,
@@ -181,14 +634,17 @@ export function ErpIntegrationModal({
       syncedAt: new Date().toISOString(),
       syncOptions,
       roleScope,
-      matters: syncOptions.syncMatters ? filteredMatters : [],
+      matters: filteredMatters,
       documents: filteredDocs,
+      causeList: filteredCauseList,
+      myCases: filteredCases,
+      caseUpdates: filteredUpdates,
       isSample: true,
     })
 
     setStatusMessage({
       type: 'info',
-      text: `Loaded sample MPHC ERP sync (${filteredMatters.length} matters, ${filteredDocs.length} documents) for workspace preview.`,
+      text: `Synced sample MPHC ERP (${filteredCases.length} cases, ${filteredCauseList.length} cause list items). Use "Import from ERP" to create Matters.`,
     })
   }
 
@@ -211,8 +667,8 @@ export function ErpIntegrationModal({
               Connect Your ERP System
             </h2>
             <p className="mt-1 text-xs text-[#6f685d]">
-              Scrape and sync matters, hearing dates, and case documents from your firm or court ERP
-              using your credentials. Passwords are used only for the server-side session and never saved.
+              Fetch Cause List, My Cases, and Case Tracker updates from your ERP. Documents stay in
+              ERP Management until you import selected cases into Matters.
             </p>
           </div>
           <button
@@ -232,7 +688,7 @@ export function ErpIntegrationModal({
                 Connected to <span className="text-[#a64927]">{initialUrl}</span>
               </div>
               <div className="mt-0.5 text-[#6f685d]">
-                Account: {initialUserId || 'Authorized User'} • {syncedMattersCount} matters •{' '}
+                Account: {initialUserId || 'Authorized User'} • {syncedMattersCount} imported matters •{' '}
                 {syncedDocsCount} documents
                 {lastSyncedAt ? ` • Last synced ${new Date(lastSyncedAt).toLocaleTimeString()}` : ''}
               </div>
@@ -310,7 +766,7 @@ export function ErpIntegrationModal({
                   }
                   type="checkbox"
                 />
-                <span>Matters &amp; Case Metadata</span>
+                <span>My Cases &amp; Cause List</span>
               </label>
               <label className="flex items-center gap-2 text-xs text-[#38332b]">
                 <input
@@ -320,7 +776,7 @@ export function ErpIntegrationModal({
                   }
                   type="checkbox"
                 />
-                <span>Case Documents &amp; Orders</span>
+                <span>Order Sheets &amp; SOPs (on Import)</span>
               </label>
               <label className="flex items-center gap-2 text-xs text-[#38332b]">
                 <input
@@ -330,7 +786,7 @@ export function ErpIntegrationModal({
                   }
                   type="checkbox"
                 />
-                <span>Hearing Dates &amp; Milestones</span>
+                <span>Case Tracker &amp; Hearing Dates</span>
               </label>
               <label className="flex items-center gap-2 text-xs text-[#38332b]">
                 <input
@@ -355,7 +811,7 @@ export function ErpIntegrationModal({
                   onChange={() => setRoleScope('firm-admin')}
                   type="radio"
                 />
-                <span>Firm Admin (All ERP Matters)</span>
+                <span>Firm Admin (All ERP Cases)</span>
               </label>
               <label className="flex items-center gap-2 text-xs text-[#38332b]">
                 <input
@@ -364,7 +820,7 @@ export function ErpIntegrationModal({
                   onChange={() => setRoleScope('associate')}
                   type="radio"
                 />
-                <span>Associate (Assigned Matters Only)</span>
+                <span>Associate (Assigned Cases Only)</span>
               </label>
             </div>
           </div>
@@ -397,14 +853,14 @@ export function ErpIntegrationModal({
                 onClick={onClose}
                 type="button"
               >
-                Cancel
+                Close
               </button>
               <button
                 className="rounded-xl bg-[#a64927] px-4 py-2 text-xs font-semibold text-white hover:bg-[#8d3c1f] disabled:opacity-60"
                 disabled={loading}
                 type="submit"
               >
-                {loading ? 'Scraping ERP...' : 'Connect & Scrape Now'}
+                {loading ? 'Connecting ERP...' : 'Connect & Fetch ERP'}
               </button>
             </div>
           </div>

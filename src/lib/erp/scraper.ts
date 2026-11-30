@@ -1,4 +1,7 @@
 import type {
+  ErpCaseRecord,
+  ErpCaseUpdate,
+  ErpCauseListItem,
   ErpConnectResponse,
   ErpMatterMetadata,
   ErpRoleScope,
@@ -357,15 +360,60 @@ export async function scrapeErpPortal(params: {
       roleScope,
     )
 
+    const causeList: ErpCauseListItem[] = matters.map((m, idx) => ({
+      id: `cl-${idx}-${m.caseNumber}`,
+      serialNo: String(idx + 1),
+      caseNumber: m.caseNumber,
+      caseTitle: m.matterName,
+      court: m.court,
+      bench: m.bench || m.court,
+      hearingDate: m.nextHearingDate,
+      stage: m.stage,
+      orderPdfName: documents[idx]?.name,
+      hasNewOrder: Boolean(documents[idx]),
+    }))
+
+    const myCases: ErpCaseRecord[] = matters.map((m) => ({
+      id: `case-${m.caseNumber}`,
+      caseNumber: m.caseNumber,
+      matterName: m.matterName,
+      court: m.court,
+      bench: m.bench || m.court,
+      nextHearingDate: m.nextHearingDate,
+      stage: m.stage,
+      opposingParty: m.opposingParty,
+      assignedRole: m.assignedRole,
+      sourceUrl: m.sourceUrl,
+      lastSyncedAt: m.lastSyncedAt,
+      documents: documents.filter((d) => d.matter === m.matterName),
+    }))
+
+    const caseUpdates: ErpCaseUpdate[] = matters.slice(0, 8).map((m, idx) => ({
+      id: `upd-${idx}-${m.caseNumber}`,
+      caseNumber: m.caseNumber,
+      matterName: m.matterName,
+      bench: m.bench || m.court,
+      updateType: documents[idx] ? 'order' : 'hearing',
+      title: documents[idx]
+        ? `New order/document synced: ${documents[idx].name}`
+        : `Stage updated: ${m.stage}`,
+      detail: `Next hearing: ${m.nextHearingDate} • ${m.court}`,
+      timestamp: new Date().toLocaleTimeString(),
+      pdfName: documents[idx]?.name,
+    }))
+
     return {
       ok: true,
       mode: 'live',
-      message: `Connected and scraped ${matters.length} matters and ${documents.length} documents from ${new URL(postTarget).hostname}.`,
+      message: `Connected and scraped ${matters.length} cases and ${documents.length} documents from ${new URL(postTarget).hostname}.`,
       erpUrl: authRes.url || postTarget,
       userId: userId.trim(),
       syncedAt: new Date().toISOString(),
       matters,
       documents,
+      causeList,
+      myCases,
+      caseUpdates,
       stats: {
         mattersCount: matters.length,
         documentsCount: documents.length,

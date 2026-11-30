@@ -2,8 +2,15 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { ErpIntegrationModal } from '@/components/erp/ErpIntegrationModal'
+import { ErpImportModal } from '@/components/erp/ErpImportModal'
+import { ErpManagementWorkspace } from '@/components/erp/ErpManagementWorkspace'
 import { ErpTimeEntryModal } from '@/components/erp/ErpTimeEntryModal'
+import { GlobalCaseTrackingWorkspace, type StandaloneTrackedCase } from '@/components/erp/GlobalCaseTrackingWorkspace'
+import { MatterCaseTrackingView } from '@/components/erp/MatterCaseTrackingView'
 import type {
+  ErpCaseRecord,
+  ErpCaseUpdate,
+  ErpCauseListItem,
   ErpMatterMetadata,
   ErpRoleScope,
   ErpSyncOptions,
@@ -233,6 +240,10 @@ export default function App() {
   const [matterDocsViewMode, setMatterDocsViewMode] = useState<'list' | 'grid'>('list')
   const [matterDocsSearch, setMatterDocsSearch] = useState('')
   const [selectedMatterDocs, setSelectedMatterDocs] = useState<string[]>([])
+  const [matterDocSection, setMatterDocSection] = useState<string>('All')
+  const [customDocSections, setCustomDocSections] = useState<string[]>([])
+  const [addingDocSection, setAddingDocSection] = useState(false)
+  const [newDocSectionInput, setNewDocSectionInput] = useState('')
   const [folderSearch, setFolderSearch] = useState<string>('')
   const [drawerDocTab, setDrawerDocTab] = useState<'case-record' | 'chat-attachment'>('case-record')
   const [matter, setMatter] = useState('Asterix Precision Castings')
@@ -251,6 +262,11 @@ export default function App() {
   const [snapTarget, setSnapTarget] = useState<'right' | 'bottom' | null>(null)
   const [snapRightSlot, setSnapRightSlot] = useState<'upper' | 'middle' | 'bottom'>('middle')
   const [erpModalOpen, setErpModalOpen] = useState(false)
+  const [erpImportModalOpen, setErpImportModalOpen] = useState(false)
+  const [erpSetupState, setErpSetupState] = useState<{ open: boolean; label: string }>({
+    open: false,
+    label: '',
+  })
   const [erpTimeModalOpen, setErpTimeModalOpen] = useState(false)
   const [erpConnected, setErpConnected] = useState(false)
   const [erpUrl, setErpUrl] = useState('https://erp.mphc.gov.in/login')
@@ -264,6 +280,41 @@ export default function App() {
   })
   const [erpRoleScope, setErpRoleScope] = useState<ErpRoleScope>('firm-admin')
   const [erpMattersMap, setErpMattersMap] = useState<Record<string, ErpMatterMetadata>>({})
+  const [erpCauseList, setErpCauseList] = useState<ErpCauseListItem[]>([])
+  const [erpMyCases, setErpMyCases] = useState<ErpCaseRecord[]>([])
+  const [erpCaseUpdates, setErpCaseUpdates] = useState<StandaloneTrackedCase[]>([
+    {
+      id: 'cnr-asterix-1',
+      caseNumber: 'COM.O.S. 402/2026',
+      cnrNumber: 'KABR01-004021-2026',
+      matterName: 'Asterix Precision Castings',
+      bench: 'Commercial Court, Bengaluru',
+      updateType: 'hearing',
+      title: 'Preliminary Issues & Section 9 Interim Hearing Listed',
+      detail: 'Arguments on interim injunction & bank guarantee scheduled.',
+      hearingDate: '2026-12-04',
+      hearingStatement: 'Rejoinder on Section 9 application taken on record by Court.',
+      pdfName: 'Asterix_Interim_Order_14Nov2026.pdf',
+      timestamp: 'Today',
+      sourceType: 'cnr',
+    },
+    {
+      id: 'cnr-zenith-2',
+      caseNumber: 'ADMIRALTY SUIT 18/2026',
+      cnrNumber: 'GJHC24-009182-2026',
+      matterName: 'Zenith Petrochemicals Ltd.',
+      bench: 'High Court of Gujarat (Admiralty)',
+      updateType: 'order',
+      title: 'Vessel Arrest & Security Compliance Order Uploaded',
+      detail: 'Court directed port authority compliance and counter-affidavit filing.',
+      hearingDate: '2027-01-15',
+      hearingStatement: 'Parties to exchange vessel inspection memo prior to next date.',
+      pdfName: 'Zenith_Admiralty_Order_Sheet.pdf',
+      timestamp: 'Yesterday',
+      sourceType: 'cnr',
+    },
+  ])
+  const [trackedErpCases, setTrackedErpCases] = useState<string[]>([])
   const [erpTimeEntries, setErpTimeEntries] = useState<ErpTimeEntryReceipt[]>([])
   const [themeMode, setThemeMode] = useState<'light' | 'dark' | 'system'>('system')
   const [systemPrefersDark, setSystemPrefersDark] = useState(false)
@@ -296,6 +347,9 @@ export default function App() {
     roleScope: ErpRoleScope
     matters: ErpMatterMetadata[]
     documents: ErpSyncedDocument[]
+    causeList: ErpCauseListItem[]
+    myCases: ErpCaseRecord[]
+    caseUpdates: ErpCaseUpdate[]
   }) => {
     setErpConnected(true)
     setErpUrl(payload.erpUrl)
@@ -303,26 +357,59 @@ export default function App() {
     setErpLastSyncedAt(payload.syncedAt)
     setErpSyncOptions(payload.syncOptions)
     setErpRoleScope(payload.roleScope)
+    setErpCauseList(payload.causeList)
+    setErpMyCases(payload.myCases)
+    setErpCaseUpdates((prev) => {
+      const cnrOnly = prev.filter((u) => u.sourceType === 'cnr')
+      const erpTagged = payload.caseUpdates.map((u) => ({ ...u, sourceType: 'erp' as const }))
+      return [...erpTagged, ...cnrOnly]
+    })
+    setTrackedErpCases((prev) => {
+      if (prev.length > 0) return prev
+      return payload.myCases.map((c) => c.caseNumber)
+    })
+  }
 
-    if (payload.matters.length > 0) {
+  const handleImportErpCases = (selected: ErpCaseRecord[]) => {
+    if (selected.length === 0) return
+
+    const label =
+      selected.length === 1
+        ? selected[0].matterName
+        : `${selected.length} ERP cases`
+
+    setErpSetupState({ open: true, label })
+
+    window.setTimeout(() => {
       setMatters((prev) => {
         const next = new Set(prev)
-        payload.matters.forEach((m) => next.add(m.matterName))
+        selected.forEach((c) => next.add(c.matterName))
         return Array.from(next)
       })
+
       setErpMattersMap((prev) => {
         const updated = { ...prev }
-        payload.matters.forEach((m) => {
-          updated[m.matterName] = m
+        selected.forEach((c) => {
+          updated[c.matterName] = {
+            caseNumber: c.caseNumber,
+            matterName: c.matterName,
+            court: c.court,
+            bench: c.bench,
+            nextHearingDate: c.nextHearingDate,
+            stage: c.stage,
+            opposingParty: c.opposingParty,
+            assignedRole: c.assignedRole,
+            sourceUrl: c.sourceUrl,
+            lastSyncedAt: c.lastSyncedAt,
+          }
         })
         return updated
       })
-    }
 
-    if (payload.documents.length > 0) {
       setDocuments((prev) => {
         const existingNames = new Set(prev.map((d) => `${d.matter}::${d.name}`))
-        const additions: AppDocument[] = payload.documents
+        const additions: AppDocument[] = selected
+          .flatMap((c) => c.documents)
           .filter((d) => !existingNames.has(`${d.matter}::${d.name}`))
           .map((d) => ({
             name: d.name,
@@ -335,13 +422,23 @@ export default function App() {
           }))
         return [...additions, ...prev]
       })
-    }
+
+      setTrackedErpCases((prev) => {
+        const next = new Set(prev)
+        selected.forEach((c) => next.add(c.caseNumber))
+        return Array.from(next)
+      })
+
+      setErpSetupState({ open: false, label: '' })
+    }, 5500)
   }
 
   const handleErpDisconnect = () => {
     setErpConnected(false)
     setErpLastSyncedAt(null)
-    setErpMattersMap({})
+    setErpCauseList([])
+    setErpMyCases([])
+    setErpCaseUpdates([])
   }
 
   const handleDockPointerDown = (e: React.PointerEvent, clickedOverviewTag = false) => {
@@ -577,7 +674,7 @@ export default function App() {
   )
   const isLibraryWorkspace = activeTool === 'Global library'
   const isMatterDocsWorkspace = activeTool === 'Documents'
-  const isSideChatTool = ['Overview', 'Case mapping', 'Chronology', 'Tabular review', 'Notes', 'Hearing prep', 'Drafts'].includes(activeTool)
+  const isSideChatTool = ['Overview', 'Case mapping', 'Chronology', 'Tabular review', 'Notes', 'Hearing prep', 'Drafts', 'Case tracking'].includes(activeTool)
   const hasActiveConversation = Boolean(submittedQuery || activeChat)
   const showRightChatPanel = isSideChatTool && rightChatPanelOpen
   const isNotesWorkspace = activeTool === 'Notes'
@@ -1778,20 +1875,36 @@ export default function App() {
               <span>Ask Anything</span>
             </button>
           )}
-          <button
-            aria-label={`Files in current conversation (${currentChatFiles.length})`}
-            className="files-button"
-            onClick={() => {
-              setFileScope('in-chat')
-              setDrawerOpen(true)
-            }}
-            title={activeChat ? `${currentChatFiles.length} files used in this conversation` : 'New conversation: 0 files in this chat'}
-            type="button"
-          >
-            <Icon name="folder" size={17} />
-            <span>Files</span>
-            <b className={currentChatFiles.length === 0 ? 'is-zero' : 'has-files'}>{currentChatFiles.length}</b>
-          </button>
+          {['ERP Management', 'Case Tracking Hub'].includes(activeTool) ? (
+            <button
+              className="files-button"
+              onClick={() => setErpModalOpen(true)}
+              title={
+                erpConnected
+                  ? `Connected to ${erpUrl}${erpLastSyncedAt ? ` • Last synced ${new Date(erpLastSyncedAt).toLocaleTimeString()}` : ''}`
+                  : 'Connect your ERP Portal'
+              }
+              type="button"
+            >
+              <span className={`erp-status-dot ${erpConnected ? 'online' : ''}`} />
+              <span>{erpConnected ? 'ERP Portal • Connected' : 'Connect ERP Portal'}</span>
+            </button>
+          ) : (
+            <button
+              aria-label={`Files in current conversation (${currentChatFiles.length})`}
+              className="files-button"
+              onClick={() => {
+                setFileScope('in-chat')
+                setDrawerOpen(true)
+              }}
+              title={activeChat ? `${currentChatFiles.length} files used in this conversation` : 'New conversation: 0 files in this chat'}
+              type="button"
+            >
+              <Icon name="folder" size={17} />
+              <span>Files</span>
+              <b className={currentChatFiles.length === 0 ? 'is-zero' : 'has-files'}>{currentChatFiles.length}</b>
+            </button>
+          )}
         </div>
       </header>
 
@@ -1819,6 +1932,30 @@ export default function App() {
           </button>
           <button className={activeTool === 'Notes' ? 'active' : ''} data-tooltip="Saved notes" onClick={() => openTool(matterTools[6])}>
             <Icon name="note" />
+          </button>
+          <button
+            className={activeTool === 'ERP Management' ? 'active' : ''}
+            data-tooltip="ERP Management"
+            onClick={() => {
+              setActiveTool('ERP Management')
+              setSidebarOpen(false)
+              setMatterMoreOpen(false)
+            }}
+            type="button"
+          >
+            <Icon name="globe" />
+          </button>
+          <button
+            className={activeTool === 'Case Tracking Hub' ? 'active' : ''}
+            data-tooltip="Case Tracking"
+            onClick={() => {
+              setActiveTool('Case Tracking Hub')
+              setSidebarOpen(false)
+              setMatterMoreOpen(false)
+            }}
+            type="button"
+          >
+            <Icon name="shield" />
           </button>
         </div>
         <div className="rail-footer">
@@ -2111,8 +2248,66 @@ export default function App() {
       </aside>
 
       <main className={`main-panel ${showRightChatPanel ? 'has-right-chat' : ''}`}>
-        <section className={`workspace ${Boolean(activeTool !== 'Global library' && activeTool !== 'Playbooks' && activeTool !== 'All Matters' && !dockMinimized) ? `has-dock-gutter has-dock-gutter-${dockPosition}` : ''} ${submittedQuery ? 'has-chat' : ''} ${['Chronology', 'Case mapping', 'Overview', 'All Matters'].includes(activeTool) ? 'artifact-workspace-shell' : ''} ${isLibraryWorkspace ? 'library-workspace-shell' : ''} ${isMatterDocsWorkspace ? 'matter-docs-workspace-shell' : ''} ${isNotesWorkspace ? 'notes-workspace-shell' : ''} ${activeTool === 'All Matters' ? 'all-matters-workspace-shell' : ''} ${activeTool === 'Overview' ? 'overview-workspace-shell' : ''}`}>
-          {activeTool === 'All Matters' ? (
+        <section className={`workspace ${Boolean(activeTool !== 'Global library' && activeTool !== 'Playbooks' && activeTool !== 'All Matters' && activeTool !== 'ERP Management' && activeTool !== 'Case Tracking Hub' && !dockMinimized) ? `has-dock-gutter has-dock-gutter-${dockPosition}` : ''} ${submittedQuery ? 'has-chat' : ''} ${['Chronology', 'Case mapping', 'Overview', 'All Matters', 'ERP Management', 'Case Tracking Hub', 'Case tracking'].includes(activeTool) ? 'artifact-workspace-shell' : ''} ${isLibraryWorkspace ? 'library-workspace-shell' : ''} ${isMatterDocsWorkspace ? 'matter-docs-workspace-shell' : ''} ${activeTool === 'ERP Management' || activeTool === 'Case Tracking Hub' ? 'erp-mgmt-workspace-shell' : ''} ${isNotesWorkspace ? 'notes-workspace-shell' : ''} ${activeTool === 'All Matters' ? 'all-matters-workspace-shell' : ''} ${activeTool === 'Overview' ? 'overview-workspace-shell' : ''}`}>
+          {activeTool === 'ERP Management' ? (
+            <ErpManagementWorkspace
+              autoSyncedCases={trackedErpCases}
+              causeList={erpCauseList}
+              connected={erpConnected}
+              erpUrl={erpUrl}
+              importedMattersMap={erpMattersMap}
+              lastSyncedAt={erpLastSyncedAt}
+              myCases={erpMyCases}
+              onManualSyncCase={(item) => {
+                setErpCaseUpdates((prev) => [
+                  {
+                    id: `manual-${Date.now()}`,
+                    caseNumber: item.caseNumber,
+                    matterName: item.matterName,
+                    bench: item.bench,
+                    updateType: 'hearing',
+                    title: `Manual ERP Sync: ${item.stage}`,
+                    detail: `Next hearing confirmed: ${item.nextHearingDate} • ${item.court}`,
+                    timestamp: 'Just now',
+                  },
+                  ...prev,
+                ])
+              }}
+              onOpenConnectModal={() => setErpModalOpen(true)}
+              onOpenImportModal={() => setErpImportModalOpen(true)}
+              onOpenMatterOverview={(name) => openMatterOverview(name, 'overview', true)}
+              onQuickImportSingleCase={(item) => handleImportErpCases([item])}
+              onToggleAutoSync={(caseNo) =>
+                setTrackedErpCases((prev) =>
+                  prev.includes(caseNo) ? prev.filter((c) => c !== caseNo) : [...prev, caseNo],
+                )
+              }
+              userId={erpUserId}
+            />
+          ) : activeTool === 'Case Tracking Hub' ? (
+            <GlobalCaseTrackingWorkspace
+              autoSyncedCases={trackedErpCases}
+              connected={erpConnected}
+              importedMattersMap={erpMattersMap}
+              matters={matters}
+              onAddTrackedCase={(entry) => setErpCaseUpdates((prev) => [entry, ...prev])}
+              onOpenErpManagement={() => setActiveTool('ERP Management')}
+              onOpenMatterTracking={(name) => {
+                setMatter(name)
+                setExpandedMatter(name)
+                setActiveTool('Case tracking')
+              }}
+              updates={erpCaseUpdates}
+            />
+          ) : activeTool === 'Case tracking' ? (
+            <MatterCaseTrackingView
+              erpMeta={erpMattersMap[matter]}
+              matterName={matter}
+              onOpenErpManagement={() => setActiveTool('ERP Management')}
+              onSyncNow={() => setErpModalOpen(true)}
+              updates={erpCaseUpdates}
+            />
+          ) : activeTool === 'All Matters' ? (
             <div className="all-matters-workspace">
               <div className="all-matters-header">
                 <div className="all-matters-title-block">
@@ -2958,11 +3153,24 @@ export default function App() {
             </div>
           ) : isMatterDocsWorkspace ? (
             (() => {
-              const filteredMatterDocs = documents.filter((d) => {
-                const matchesMatter = matter === 'No matter — general query' ? true : d.matter === matter
+              const matchesDocSection = (doc: AppDocument, sec: string) => {
+                if (sec === 'All') return true
+                const hay = `${doc.name} ${doc.detail} ${doc.category}`.toLowerCase()
+                if (sec === 'Order Sheet') return /order[\s_]*sheet|order/.test(hay)
+                if (sec === 'Main Document') return /case document|master|petition|agreement|plaint|written statement|main/.test(hay)
+                if (sec === 'Order PDF') return /order/.test(hay) && /\.pdf/.test(doc.name.toLowerCase())
+                if (sec === 'SOP') return /\bsop\b|checklist|compliance/.test(hay)
+                return hay.includes(sec.toLowerCase())
+              }
+
+              const baseMatterDocs = documents.filter((d) =>
+                matter === 'No matter — general query' ? true : d.matter === matter,
+              )
+
+              const filteredMatterDocs = baseMatterDocs.filter((d) => {
                 const q = matterDocsSearch.trim().toLowerCase()
                 const matchesSearch = !q || d.name.toLowerCase().includes(q) || d.detail.toLowerCase().includes(q)
-                return matchesMatter && matchesSearch
+                return matchesSearch && matchesDocSection(d, matterDocSection)
               })
               const allSelected =
                 filteredMatterDocs.length > 0 &&
@@ -3065,6 +3273,88 @@ export default function App() {
                         </button>
                       </div>
                     </div>
+                  </div>
+
+                  {/* Horizontal Document Type Sections + Custom Keyword Sections */}
+                  <div className="matter-docs-sections-bar">
+                    {['All', 'Order Sheet', 'Main Document', 'Order PDF', 'SOP', ...customDocSections].map((sec) => {
+                      const isCustom = customDocSections.includes(sec)
+                      const count = baseMatterDocs.filter((d) => matchesDocSection(d, sec)).length
+                      return (
+                        <div
+                          className={`matter-docs-section-pill ${matterDocSection === sec ? 'active' : ''}`}
+                          key={sec}
+                        >
+                          <button
+                            onClick={() => setMatterDocSection(sec)}
+                            type="button"
+                          >
+                            <span>{sec}</span>
+                            <b>{count}</b>
+                          </button>
+                          {isCustom && (
+                            <button
+                              aria-label={`Remove ${sec} section`}
+                              className="section-remove-x"
+                              onClick={() => {
+                                setCustomDocSections((prev) => prev.filter((s) => s !== sec))
+                                if (matterDocSection === sec) setMatterDocSection('All')
+                              }}
+                              type="button"
+                            >
+                              ×
+                            </button>
+                          )}
+                        </div>
+                      )
+                    })}
+
+                    {addingDocSection ? (
+                      <form
+                        className="matter-docs-section-add-form"
+                        onSubmit={(e) => {
+                          e.preventDefault()
+                          const kw = newDocSectionInput.trim()
+                          if (!kw) {
+                            setAddingDocSection(false)
+                            return
+                          }
+                          if (!['All', 'Order Sheet', 'Main Document', 'Order PDF', 'SOP', ...customDocSections].includes(kw)) {
+                            setCustomDocSections((prev) => [...prev, kw])
+                          }
+                          setMatterDocSection(kw)
+                          setNewDocSectionInput('')
+                          setAddingDocSection(false)
+                        }}
+                      >
+                        <input
+                          autoFocus
+                          onChange={(e) => setNewDocSectionInput(e.target.value)}
+                          placeholder="Keyword (e.g. LS, Notice)..."
+                          type="text"
+                          value={newDocSectionInput}
+                        />
+                        <button type="submit">Add</button>
+                        <button
+                          onClick={() => {
+                            setAddingDocSection(false)
+                            setNewDocSectionInput('')
+                          }}
+                          type="button"
+                        >
+                          ✕
+                        </button>
+                      </form>
+                    ) : (
+                      <button
+                        className="matter-docs-section-add-btn"
+                        onClick={() => setAddingDocSection(true)}
+                        type="button"
+                      >
+                        <Icon name="plus" size={12} />
+                        <span>Add section</span>
+                      </button>
+                    )}
                   </div>
 
                   {matterDocsViewMode === 'list' ? (
@@ -3983,7 +4273,7 @@ export default function App() {
       </main>
 
       {
-                      activeTool !== 'Global library' && activeTool !== 'Playbooks' && activeTool !== 'All Matters' && (
+                      activeTool !== 'Global library' && activeTool !== 'Playbooks' && activeTool !== 'All Matters' && activeTool !== 'ERP Management' && activeTool !== 'Case Tracking Hub' && (
                         <>
                           {isDraggingDock && (
                             <div
@@ -4097,6 +4387,11 @@ export default function App() {
                                     label: 'Drafts',
                                     run: () => { if (!activeFloatingMatter) return; setMatter(activeFloatingMatter); openTool(matterTools[5]) },
                                   },
+                                  'Case tracking': {
+                                    icon: 'globe',
+                                    label: 'Case tracking',
+                                    run: () => { if (!activeFloatingMatter) return; setMatter(activeFloatingMatter); setActiveTool('Case tracking') },
+                                  },
                                   'Log Time to ERP': {
                                     icon: 'briefcase',
                                     label: 'Log Time to ERP',
@@ -4165,6 +4460,11 @@ export default function App() {
                                         id: 'Drafts',
                                         icon: 'file' as IconName,
                                         run: () => { if (!activeFloatingMatter) return; setMatter(activeFloatingMatter); openTool(matterTools[5]); setFloatingDockExpanded(false) },
+                                      },
+                                      {
+                                        id: 'Case tracking',
+                                        icon: 'globe' as IconName,
+                                        run: () => { if (!activeFloatingMatter) return; setMatter(activeFloatingMatter); setActiveTool('Case tracking'); setFloatingDockExpanded(false) },
                                       },
                                       ...(erpSyncOptions.enableTimeEntry
                                         ? [
@@ -4773,6 +5073,33 @@ export default function App() {
         syncOptions={erpSyncOptions}
         userId={erpUserId}
       />
+
+      <ErpImportModal
+        cases={erpMyCases}
+        importedMatterNames={Object.keys(erpMattersMap)}
+        onClose={() => setErpImportModalOpen(false)}
+        onImportCases={handleImportErpCases}
+        open={erpImportModalOpen}
+      />
+
+      {erpSetupState.open && (
+        <div
+          aria-modal="true"
+          className="fixed inset-0 z-[240] flex items-center justify-center bg-[#1a1917]/50 p-4 backdrop-blur-[2px]"
+          role="dialog"
+        >
+          <div className="flex w-full max-w-[400px] flex-col items-center rounded-2xl border border-[#ddd7cd] bg-[#fbf8f2] p-7 text-center text-[#1a1917] shadow-2xl">
+            <div className="erp-setup-spinner" />
+            <h3 className="mt-4 text-base font-semibold text-[#1a1714]">
+              Please wait. We are just doing setup for you
+            </h3>
+            <p className="mt-1.5 text-xs text-[#6f685d]">
+              Creating Matter workspace and importing Order Sheets, Documents &amp; SOPs for{' '}
+              <strong>{erpSetupState.label}</strong>...
+            </p>
+          </div>
+        </div>
+      )}
 
       <ErpTimeEntryModal
         defaultSummary={currentChat?.query ? `Research & analysis: ${currentChat.query}` : undefined}
