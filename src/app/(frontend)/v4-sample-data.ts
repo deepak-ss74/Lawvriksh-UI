@@ -21,10 +21,51 @@ export const initialMatters: string[] = [
 
 export const initialChats: MatterChat[] = [
   {
+    "id": "chat-draft-nonmatter-1",
+    "title": "Draft a complete Section 138 NI Act demand notice",
+    "time": "Just now",
+    "matter": "No matter \u2014 general query",
+    "mode": "draft",
+    "pinned": true,
+    "updatedAt": 1000010,
+    "query": "Draft a complete statutory demand notice under Section 138 of the Negotiable Instruments Act, 1881 for a dishonoured cheque of Rs. 12,50,000.",
+    "thinkingLabel": "Legal Drafting",
+    "responseHeading": "Statutory Demand Notice under Section 138 NI Act, 1881",
+    "responseParagraphs": [
+      "WITHOUT PREJUDICE — STATUTORY LEGAL NOTICE UNDER SECTION 138 READ WITH SECTION 141 OF THE NEGOTIABLE INSTRUMENTS ACT, 1881.",
+      "Under instructions from and on behalf of our Client, you are hereby called upon to make payment of the dishonoured cheque amount of Rs. 12,50,000/- within 15 days from the date of receipt of this notice, failing which appropriate criminal proceedings shall be instituted before the competent Magistrate."
+    ],
+    "sources": [
+      "Negotiable Instruments Act 1881 \u00a7138",
+      "Central Bank of India v. Saxons Farms"
+    ]
+  },
+  {
+    "id": "chat-draft-matter-asterix-1",
+    "title": "Draft Bail & Interim Stay Application — Asterix Castings",
+    "time": "4m ago",
+    "matter": "Asterix Precision Castings",
+    "mode": "draft",
+    "pinned": true,
+    "updatedAt": 1000008,
+    "query": "Draft an urgent interim stay application restraining bank guarantee invocation in Asterix Precision Castings.",
+    "thinkingLabel": "Legal Drafting",
+    "responseHeading": "Draft Application for Interim Stay under Section 9 ACA",
+    "responseParagraphs": [
+      "IN THE HIGH COURT OF JUDICATURE — COMMERCIAL DIVISION: Application under Section 9 of the Arbitration and Conciliation Act, 1996 seeking ad-interim ex-parte stay against invocation of Performance Bank Guarantee #PBG-4091.",
+      "Grounds: Established fraud of an egregious nature and irretrievable injustice supported by contemporaneous quality-check records."
+    ],
+    "sources": [
+      "Arbitration & Conciliation Act 1996 \u00a79",
+      "Asterix Precision Castings Master Agreement.pdf"
+    ]
+  },
+  {
     "id": "chat-nonmatter-1",
     "title": "Enforceability of non-compete covenants under Section 27 Contract Act",
     "time": "Just now",
     "matter": "No matter \u2014 general query",
+    "mode": "ask",
     "pinned": true,
     "updatedAt": 1000000,
     "query": "Can an employer enforce a post-employment 2-year non-compete restriction against a senior engineering executive under Indian law? Please provide Supreme Court authorities on negative covenants and the distinction between during-employment vs post-termination restrictions.",

@@ -1,6 +1,15 @@
 'use client'
 
-import { useCallback, useMemo, useRef, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
+import { ErpIntegrationModal } from '@/components/erp/ErpIntegrationModal'
+import { ErpTimeEntryModal } from '@/components/erp/ErpTimeEntryModal'
+import type {
+  ErpMatterMetadata,
+  ErpRoleScope,
+  ErpSyncOptions,
+  ErpSyncedDocument,
+  ErpTimeEntryReceipt,
+} from '@/lib/erp/types'
 
 type IconName =
   | 'arrow'
@@ -12,6 +21,7 @@ type IconName =
   | 'chevron-right'
   | 'clock'
   | 'close'
+  | 'draft'
   | 'file'
   | 'folder'
   | 'globe'
@@ -22,6 +32,8 @@ type IconName =
   | 'map'
   | 'menu'
   | 'mic'
+  | 'monitor'
+  | 'moon'
   | 'more'
   | 'more-vertical'
   | 'move'
@@ -37,6 +49,7 @@ type IconName =
   | 'sidebar-collapsed'
   | 'sidebar-toggle'
   | 'spark'
+  | 'sun'
   | 'table'
   | 'think'
   | 'trash'
@@ -54,6 +67,7 @@ function Icon({ name, size = 18 }: { name: IconName; size?: number }) {
     'chevron-right': <path d="m9 18 6-6-6-6" />,
     clock: <><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></>,
     close: <><path d="m6 6 12 12" /><path d="M18 6 6 18" /></>,
+    draft: <><path d="M12 19l7-7 3 3-7 7-3-3z" /><path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z" /><path d="M2 2l7.586 7.586" /><circle cx="11" cy="11" r="2" /></>,
     file: <><path d="M6 2h8l4 4v16H6z" /><path d="M14 2v5h5M9 13h6M9 17h6" /></>,
     folder: <path d="M3 7h7l2 2h9v10H3z" />,
     globe: <><circle cx="12" cy="12" r="10" /><line x1="2" y1="12" x2="22" y2="12" /><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" /></>,
@@ -64,6 +78,8 @@ function Icon({ name, size = 18 }: { name: IconName; size?: number }) {
     map: <><circle cx="7" cy="6" r="2" /><circle cx="17" cy="7" r="2" /><circle cx="12" cy="18" r="2" /><path d="M8.8 7 15 7M8 7.5l3 8.5M16 9l-3 7" /></>,
     menu: <><path d="M4 7h16M4 12h16M4 17h16" /></>,
     mic: <><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z" /><path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v4M8 23h8" /></>,
+    monitor: <><rect x="2" y="3" width="20" height="14" rx="2" /><path d="M8 21h8M12 17v4" /></>,
+    moon: <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />,
     more: <><circle cx="5" cy="12" r="1.7" fill="currentColor" stroke="none" /><circle cx="12" cy="12" r="1.7" fill="currentColor" stroke="none" /><circle cx="19" cy="12" r="1.7" fill="currentColor" stroke="none" /></>,
     'more-vertical': <><circle cx="12" cy="5" r="1.8" fill="currentColor" stroke="none" /><circle cx="12" cy="12" r="1.8" fill="currentColor" stroke="none" /><circle cx="12" cy="19" r="1.8" fill="currentColor" stroke="none" /></>,
     move: <><path d="m5 9-3 3 3 3M9 5l3-3 3 3M15 19l-3 3-3-3M19 9l3 3-3 3M2 12h20M12 2v20" /></>,
@@ -79,6 +95,7 @@ function Icon({ name, size = 18 }: { name: IconName; size?: number }) {
     'sidebar-collapsed': <><rect x="3" y="3" width="18" height="18" rx="3" /><path d="M9 3v18" /><path d="m13 9 3 3-3 3" /></>,
     'sidebar-toggle': <><rect x="3" y="3" width="18" height="18" rx="3" /><path d="M9 3v18" /><path d="m15 9-3 3 3 3" /></>,
     spark: <><path d="m12 3 1.2 4.3a5 5 0 0 0 3.5 3.5L21 12l-4.3 1.2a5 5 0 0 0-3.5 3.5L12 21l-1.2-4.3a5 5 0 0 0-3.5-3.5L3 12l4.3-1.2a5 5 0 0 0 3.5-3.5z" /></>,
+    sun: <><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" /></>,
     table: <><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M3 10h18M3 15h18M9 4v16M15 4v16" /></>,
     think: <><path d="M9 18h6M10 22h4" /><path d="M15.09 14c.18-.98.65-1.74 1.41-2.5A4.65 4.65 0 0 0 18 8 6 6 0 0 0 6 8c0 1 .23 2.23 1.5 3.5.76.76 1.23 1.52 1.41 2.5h6.18z" /></>,
     trash: <><polyline points="3 6 5 6 21 6" /><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" /></>,
@@ -105,6 +122,7 @@ export type MatterChat = {
   title: string
   time: string
   matter: string
+  mode?: 'ask' | 'draft'
   pinned?: boolean
   updatedAt: number
   query?: string
@@ -183,6 +201,8 @@ export default function App() {
   const [overviewInput, setOverviewInput] = useState('')
   const [matterHubTab, setMatterHubTab] = useState<'chats' | 'overview' | 'sources'>('chats')
   const [query, setQuery] = useState('')
+  const [composerMode, setComposerMode] = useState<'ask' | 'draft'>('ask')
+  const [researchMode, setResearchMode] = useState(false)
   const [attachedFile, setAttachedFile] = useState('')
   const [isComposerDragActive, setIsComposerDragActive] = useState(false)
   const [activeChat, setActiveChat] = useState('')
@@ -207,6 +227,9 @@ export default function App() {
   const [docCategoryTab, setDocCategoryTab] = useState<'all' | 'case-record' | 'chat-attachment'>('all')
   const [selectedFolder, setSelectedFolder] = useState<string>('all')
   const [libraryViewMode, setLibraryViewMode] = useState<'table' | 'grid'>('table')
+  const [matterDocsViewMode, setMatterDocsViewMode] = useState<'list' | 'grid'>('list')
+  const [matterDocsSearch, setMatterDocsSearch] = useState('')
+  const [selectedMatterDocs, setSelectedMatterDocs] = useState<string[]>([])
   const [folderSearch, setFolderSearch] = useState<string>('')
   const [drawerDocTab, setDrawerDocTab] = useState<'case-record' | 'chat-attachment'>('case-record')
   const [matter, setMatter] = useState('Asterix Precision Castings')
@@ -214,32 +237,130 @@ export default function App() {
   const [floatingDiscoveryOpen, setFloatingDiscoveryOpen] = useState(false)
   const [dockMinimized, setDockMinimized] = useState(false)
   const [dockMatter, setDockMatter] = useState<string | null>(null)
-  const [dockPosition, setDockPosition] = useState<'right' | 'bottom' | 'left' | 'top'>('right')
+  const [dockPosition, setDockPosition] = useState<'right' | 'bottom'>('bottom')
+  const [dockRightSlot, setDockRightSlot] = useState<'upper' | 'middle' | 'bottom'>('middle')
   const [isDraggingDock, setIsDraggingDock] = useState(false)
+  const [dockBallPhase, setDockBallPhase] = useState<'open' | 'ball' | 'traveling'>('open')
   const [dockDragPos, setDockDragPos] = useState<{ x: number; y: number } | null>(null)
-  const [snapTarget, setSnapTarget] = useState<'right' | 'bottom' | 'left' | 'top' | null>(null)
-  const [positionMenuOpen, setPositionMenuOpen] = useState(false)
+  const [snapTarget, setSnapTarget] = useState<'right' | 'bottom' | null>(null)
+  const [erpModalOpen, setErpModalOpen] = useState(false)
+  const [erpTimeModalOpen, setErpTimeModalOpen] = useState(false)
+  const [erpConnected, setErpConnected] = useState(false)
+  const [erpUrl, setErpUrl] = useState('https://erp.mphc.gov.in/login')
+  const [erpUserId, setErpUserId] = useState('')
+  const [erpLastSyncedAt, setErpLastSyncedAt] = useState<string | null>(null)
+  const [erpSyncOptions, setErpSyncOptions] = useState<ErpSyncOptions>({
+    syncMatters: true,
+    syncDocuments: true,
+    syncHearings: true,
+    enableTimeEntry: true,
+  })
+  const [erpRoleScope, setErpRoleScope] = useState<ErpRoleScope>('firm-admin')
+  const [erpMattersMap, setErpMattersMap] = useState<Record<string, ErpMatterMetadata>>({})
+  const [erpTimeEntries, setErpTimeEntries] = useState<ErpTimeEntryReceipt[]>([])
+  const [themeMode, setThemeMode] = useState<'light' | 'dark' | 'system'>('system')
+  const [systemPrefersDark, setSystemPrefersDark] = useState(false)
+  const [themeMenuOpen, setThemeMenuOpen] = useState(false)
+
+  useEffect(() => {
+    const saved = window.localStorage.getItem('lawvriksh-theme')
+    if (saved === 'light' || saved === 'dark' || saved === 'system') {
+      setThemeMode(saved)
+    }
+    const media = window.matchMedia('(prefers-color-scheme: dark)')
+    setSystemPrefersDark(media.matches)
+    const onChange = (e: MediaQueryListEvent) => setSystemPrefersDark(e.matches)
+    media.addEventListener('change', onChange)
+    return () => media.removeEventListener('change', onChange)
+  }, [])
+
+  const resolvedTheme = themeMode === 'system' ? (systemPrefersDark ? 'dark' : 'light') : themeMode
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = resolvedTheme
+    window.localStorage.setItem('lawvriksh-theme', themeMode)
+  }, [resolvedTheme, themeMode])
+
+  const handleErpSyncSuccess = (payload: {
+    erpUrl: string
+    userId: string
+    syncedAt: string
+    syncOptions: ErpSyncOptions
+    roleScope: ErpRoleScope
+    matters: ErpMatterMetadata[]
+    documents: ErpSyncedDocument[]
+  }) => {
+    setErpConnected(true)
+    setErpUrl(payload.erpUrl)
+    setErpUserId(payload.userId)
+    setErpLastSyncedAt(payload.syncedAt)
+    setErpSyncOptions(payload.syncOptions)
+    setErpRoleScope(payload.roleScope)
+
+    if (payload.matters.length > 0) {
+      setMatters((prev) => {
+        const next = new Set(prev)
+        payload.matters.forEach((m) => next.add(m.matterName))
+        return Array.from(next)
+      })
+      setErpMattersMap((prev) => {
+        const updated = { ...prev }
+        payload.matters.forEach((m) => {
+          updated[m.matterName] = m
+        })
+        return updated
+      })
+    }
+
+    if (payload.documents.length > 0) {
+      setDocuments((prev) => {
+        const existingNames = new Set(prev.map((d) => `${d.matter}::${d.name}`))
+        const additions: AppDocument[] = payload.documents
+          .filter((d) => !existingNames.has(`${d.matter}::${d.name}`))
+          .map((d) => ({
+            name: d.name,
+            matter: d.matter,
+            category: 'case-record',
+            tone: d.tone,
+            detail: d.detail,
+            size: d.size || 'ERP file',
+            inChronology: true,
+          }))
+        return [...additions, ...prev]
+      })
+    }
+  }
+
+  const handleErpDisconnect = () => {
+    setErpConnected(false)
+    setErpLastSyncedAt(null)
+    setErpMattersMap({})
+  }
 
   const handleDockPointerDown = (e: React.PointerEvent) => {
     if (e.button !== 0) return
     e.preventDefault()
     e.stopPropagation()
-    setIsDraggingDock(true)
-    setDockDragPos({ x: e.clientX, y: e.clientY })
+    const startX = e.clientX
+    const startY = e.clientY
+    let moved = false
 
     const onPointerMove = (ev: PointerEvent) => {
+      const dist = Math.hypot(ev.clientX - startX, ev.clientY - startY)
+      if (!moved && dist < 6) return
+      if (!moved) {
+        moved = true
+        setIsDraggingDock(true)
+        setDockBallPhase('ball')
+        setFloatingDockExpanded(false)
+      }
+
       setDockDragPos({ x: ev.clientX, y: ev.clientY })
-      const winW = window.innerWidth
       const winH = window.innerHeight
-      const x = ev.clientX
       const y = ev.clientY
 
-      if (y > winH - 130) {
+      if (y > winH - 120) {
         setSnapTarget('bottom')
-      } else if (y < 130) {
-        setSnapTarget('top')
-      } else if (x < (sidebarCollapsed ? 180 : sidebarWidth + 140)) {
-        setSnapTarget('left')
       } else {
         setSnapTarget('right')
       }
@@ -248,27 +369,38 @@ export default function App() {
     const onPointerUp = (ev: PointerEvent) => {
       window.removeEventListener('pointermove', onPointerMove)
       window.removeEventListener('pointerup', onPointerUp)
-      setIsDraggingDock(false)
-      setDockDragPos(null)
 
-      const winW = window.innerWidth
-      const winH = window.innerHeight
-      const x = ev.clientX
-      const y = ev.clientY
-
-      let target: 'right' | 'bottom' | 'left' | 'top' = 'right'
-      if (y > winH - 130) {
-        target = 'bottom'
-      } else if (y < 130) {
-        target = 'top'
-      } else if (x < (sidebarCollapsed ? 180 : sidebarWidth + 140)) {
-        target = 'left'
-      } else {
-        target = 'right'
+      if (!moved) {
+        if (activeFloatingMatter) {
+          openMatterOverview(activeFloatingMatter)
+        }
+        return
       }
 
-      setDockPosition(target)
+      setIsDraggingDock(false)
+      setDockDragPos(null)
+      setDockBallPhase('traveling')
+
+      const winH = window.innerHeight
+      const y = ev.clientY
+
+      if (y > winH - 120) {
+        setDockPosition('bottom')
+      } else {
+        setDockPosition('right')
+        if (y < winH * 0.38) {
+          setDockRightSlot('upper')
+        } else if (y > winH * 0.62) {
+          setDockRightSlot('bottom')
+        } else {
+          setDockRightSlot('middle')
+        }
+      }
+
       setSnapTarget(null)
+      window.setTimeout(() => {
+        setDockBallPhase('open')
+      }, 240)
     }
 
     window.addEventListener('pointermove', onPointerMove)
@@ -422,7 +554,8 @@ export default function App() {
     () => (activeFloatingMatter ? documents.filter((document) => document.matter === activeFloatingMatter).length : 0),
     [activeFloatingMatter, documents],
   )
-  const isLibraryWorkspace = ['Documents', 'Global library'].includes(activeTool)
+  const isLibraryWorkspace = activeTool === 'Global library'
+  const isMatterDocsWorkspace = activeTool === 'Documents'
   const isNotesWorkspace = activeTool === 'Notes'
   const isHomeWorkspace = activeTool === 'Ask LawVriksh'
   const isOverviewWorkspace = activeTool === 'Overview'
@@ -558,17 +691,39 @@ export default function App() {
     if (attachedFile && !finalChatFiles.includes(attachedFile)) {
       finalChatFiles.push(attachedFile)
     }
+    const erpContext = erpMattersMap[matter]
+    const dynamicParagraphs = generateDynamicResponse(msg, matter)
+    const groundedParagraphs = erpContext
+      ? [
+          `[ERP Live Context • ${erpContext.caseNumber} | ${erpContext.court} | Stage: ${erpContext.stage} | Next Hearing: ${erpContext.nextHearingDate}]`,
+          ...dynamicParagraphs,
+        ]
+      : dynamicParagraphs
+
     const newChat: MatterChat = {
       id,
       title: msg.slice(0, 42),
       time: 'Now',
       matter,
+      mode: composerMode,
       updatedAt: Date.now(),
       query: msg,
-      responseHeading: `Legal Assessment on: ${msg.slice(0, 40)}`,
-      thinkingLabel: matter === 'No matter — general query' ? 'General Legal Analysis' : 'Matter Investigation',
-      responseParagraphs: generateDynamicResponse(msg, matter),
-      sources: [`${matter} Master Agreement.pdf`],
+      responseHeading:
+        composerMode === 'draft'
+          ? `Legal Draft: ${msg.slice(0, 40)}`
+          : `Legal Assessment on: ${msg.slice(0, 40)}`,
+      thinkingLabel:
+        researchMode
+          ? 'Deep Legal Research'
+          : composerMode === 'draft'
+            ? 'Legal Drafting'
+            : matter === 'No matter — general query'
+              ? 'General Legal Analysis'
+              : 'Matter Investigation',
+      responseParagraphs: groundedParagraphs,
+      sources: erpContext
+        ? [`${matter} Master Agreement.pdf`, `ERP Record: ${erpContext.caseNumber}`]
+        : [`${matter} Master Agreement.pdf`],
       files: finalChatFiles,
     }
     setChats((current) => [newChat, ...current])
@@ -794,6 +949,7 @@ export default function App() {
     setMatterMoreOpen(false)
     setSidebarOpen(false)
     setMatterMenuOpen(false)
+    setDockMatter(null)
   }
 
   function handleMatterClick(item: string) {
@@ -966,7 +1122,7 @@ export default function App() {
       {sidebarOpen && <button aria-label="Close menu" className="mobile-scrim" onClick={() => setSidebarOpen(false)} />}
 
       <header
-        className={`app-header ${(isHomeWorkspace || isLibraryWorkspace || isOverviewWorkspace) && !sidebarCollapsed ? 'has-sidebar' : 'without-sidebar'} ${isResizing ? 'is-resizing' : ''}`}
+        className={`app-header ${(isHomeWorkspace || isLibraryWorkspace) && !sidebarCollapsed ? 'has-sidebar' : 'without-sidebar'} ${isResizing ? 'is-resizing' : ''}`}
         style={{
           '--matter-offset': sidebarCollapsed ? '180px' : `${sidebarWidth + 72}px`,
         } as React.CSSProperties}
@@ -984,7 +1140,7 @@ export default function App() {
           <span className="header-divider collapsed-divider" style={{ left: '120px' }} />
         )}
 
-        {isHomeWorkspace || isLibraryWorkspace || isOverviewWorkspace ? (
+        {isHomeWorkspace || isLibraryWorkspace ? (
           <button
             aria-label={sidebarCollapsed ? 'Expand sidebar (⌘B)' : 'Collapse sidebar (⌘B)'}
             className={`icon-button header-sidebar-toggle ${sidebarCollapsed ? 'is-collapsed' : ''}`}
@@ -1206,6 +1362,18 @@ export default function App() {
 
         <div className="app-header-actions">
           <button
+            className="files-button"
+            onClick={() => setErpModalOpen(true)}
+            title={erpConnected ? `Connected to ${erpUrl}` : 'Connect your firm or court ERP'}
+            type="button"
+          >
+            <Icon name="globe" size={16} />
+            <span>{erpConnected ? 'ERP Synced' : 'Connect ERP'}</span>
+            {erpConnected && (
+              <b className="has-files">{Object.keys(erpMattersMap).length}</b>
+            )}
+          </button>
+          <button
             aria-label={`Files in current conversation (${currentChatFiles.length})`}
             className="files-button"
             onClick={() => {
@@ -1249,6 +1417,68 @@ export default function App() {
           </button>
         </div>
         <div className="rail-footer">
+          <div className="rail-theme-wrap">
+            <button
+              aria-expanded={themeMenuOpen}
+              className={`rail-theme-btn ${themeMenuOpen ? 'active' : ''}`}
+              data-tooltip={`Theme: ${themeMode === 'system' ? `System (${resolvedTheme})` : themeMode}`}
+              onClick={() => {
+                setThemeMenuOpen(!themeMenuOpen)
+                setProfileMenuOpen(false)
+              }}
+              type="button"
+            >
+              <Icon
+                name={themeMode === 'light' ? 'sun' : themeMode === 'dark' ? 'moon' : 'monitor'}
+                size={18}
+              />
+            </button>
+            {themeMenuOpen && (
+              <div className="rail-theme-menu" role="menu">
+                <div className="rail-theme-menu-title">Appearance</div>
+                <button
+                  className={themeMode === 'light' ? 'active' : ''}
+                  onClick={() => {
+                    setThemeMode('light')
+                    setThemeMenuOpen(false)
+                  }}
+                  role="menuitem"
+                  type="button"
+                >
+                  <Icon name="sun" size={16} />
+                  <span>Light</span>
+                  {themeMode === 'light' && <span className="theme-check">✓</span>}
+                </button>
+                <button
+                  className={themeMode === 'dark' ? 'active' : ''}
+                  onClick={() => {
+                    setThemeMode('dark')
+                    setThemeMenuOpen(false)
+                  }}
+                  role="menuitem"
+                  type="button"
+                >
+                  <Icon name="moon" size={16} />
+                  <span>Dark</span>
+                  {themeMode === 'dark' && <span className="theme-check">✓</span>}
+                </button>
+                <button
+                  className={themeMode === 'system' ? 'active' : ''}
+                  onClick={() => {
+                    setThemeMode('system')
+                    setThemeMenuOpen(false)
+                  }}
+                  role="menuitem"
+                  type="button"
+                >
+                  <Icon name="monitor" size={16} />
+                  <span>System ({systemPrefersDark ? 'Dark' : 'Light'})</span>
+                  {themeMode === 'system' && <span className="theme-check">✓</span>}
+                </button>
+              </div>
+            )}
+          </div>
+
           <div className="ai-usage-wrap">
             <button
               type="button"
@@ -1302,7 +1532,8 @@ export default function App() {
               <span><strong>COO</strong><small>Practice desk</small></span>
             </div>
             <button onClick={() => setProfileMenuOpen(false)}><Icon name="user" size={17} /><span>Profile</span></button>
-            <button onClick={() => setProfileMenuOpen(false)}><Icon name="settings" size={17} /><span>Settings</span></button>
+            <button onClick={() => { setProfileMenuOpen(false); setErpModalOpen(true) }}><Icon name="globe" size={17} /><span>ERP &amp; Integrations</span></button>
+            <button onClick={() => { setProfileMenuOpen(false); setErpModalOpen(true) }}><Icon name="settings" size={17} /><span>Settings</span></button>
             <button onClick={() => setProfileMenuOpen(false)}><Icon name="spark" size={17} /><span>Plan & credits</span></button>
             <button onClick={() => { setProfileMenuOpen(false); useSuggestion('How can I get help using LawVriksh?') }}><Icon name="chat" size={17} /><span>Help centre</span></button>
           </div>
@@ -1310,12 +1541,12 @@ export default function App() {
       </nav>
 
       <aside
-        className={`sidebar ${sidebarOpen ? 'is-open' : ''} ${sidebarCollapsed ? 'is-collapsed' : ''} ${!isHomeWorkspace && !isLibraryWorkspace && !isOverviewWorkspace ? 'is-workspace-hidden' : ''} ${isResizing ? 'is-resizing' : ''}`}
+        className={`sidebar ${sidebarOpen ? 'is-open' : ''} ${sidebarCollapsed ? 'is-collapsed' : ''} ${!isHomeWorkspace && !isLibraryWorkspace ? 'is-workspace-hidden' : ''} ${isResizing ? 'is-resizing' : ''}`}
         style={{
-          width: sidebarCollapsed ? 0 : `${sidebarWidth}px`,
-          flexBasis: sidebarCollapsed ? 0 : `${sidebarWidth}px`,
-          minWidth: sidebarCollapsed ? 0 : `${sidebarWidth}px`,
-          maxWidth: sidebarCollapsed ? 0 : `${sidebarWidth}px`,
+          width: sidebarCollapsed || (!isHomeWorkspace && !isLibraryWorkspace) ? 0 : `${sidebarWidth}px`,
+          flexBasis: sidebarCollapsed || (!isHomeWorkspace && !isLibraryWorkspace) ? 0 : `${sidebarWidth}px`,
+          minWidth: sidebarCollapsed || (!isHomeWorkspace && !isLibraryWorkspace) ? 0 : `${sidebarWidth}px`,
+          maxWidth: sidebarCollapsed || (!isHomeWorkspace && !isLibraryWorkspace) ? 0 : `${sidebarWidth}px`,
         }}
       >
         {isLibraryWorkspace ? (
@@ -1657,7 +1888,10 @@ export default function App() {
                       {displayedMatterChats.map((chat) => (
                         <div className={`matter-chat-row ${activeChat === chat.id ? 'selected' : ''}`} key={chat.id}>
                           <button className="matter-chat-main" onClick={() => selectChat(chat)} type="button">
-                            <Icon name="chat" size={14} />
+                            <Icon
+                              name={chat.mode === 'draft' || /^(draft|prepare)\b/i.test(chat.title) ? 'draft' : 'chat'}
+                              size={14}
+                            />
                             <div className="title-scroll-container">
                               <span className={`matter-chat-title ${chat.title.length > 16 ? 'is-overflowing' : ''}`}>{chat.title}</span>
                             </div>
@@ -1771,8 +2005,14 @@ export default function App() {
           .map((chat) => (
           <div className={`recent-chat-row ${activeChat === chat.id ? 'selected' : ''}`} key={chat.id}>
             <button onClick={() => selectChat(chat)}>
-              <div className="title-scroll-container">
-                <span className={`recent-chat-title ${chat.title.length > 18 ? 'is-overflowing' : ''}`}>{chat.title}</span>
+              <div className="recent-chat-title-row">
+                <Icon
+                  name={chat.mode === 'draft' || /^(draft|prepare)\b/i.test(chat.title) ? 'draft' : 'chat'}
+                  size={14}
+                />
+                <div className="title-scroll-container">
+                  <span className={`recent-chat-title ${chat.title.length > 18 ? 'is-overflowing' : ''}`}>{chat.title}</span>
+                </div>
               </div>
               <small>{chat.matter} · {chat.time}</small>
             </button>
@@ -1821,7 +2061,7 @@ export default function App() {
       </aside>
 
       <main className="main-panel">
-        <section className={`workspace ${Boolean(activeFloatingMatter && activeTool !== 'Global library' && activeTool !== 'Playbooks' && !dockMinimized) ? `has-dock-gutter has-dock-gutter-${dockPosition}` : ''} ${submittedQuery ? 'has-chat' : ''} ${['Chronology', 'Case mapping', 'Overview', 'All Matters'].includes(activeTool) ? 'artifact-workspace-shell' : ''} ${isLibraryWorkspace ? 'library-workspace-shell' : ''} ${isNotesWorkspace ? 'notes-workspace-shell' : ''} ${activeTool === 'All Matters' ? 'all-matters-workspace-shell' : ''} ${activeTool === 'Overview' ? 'overview-workspace-shell' : ''}`}>
+        <section className={`workspace ${Boolean(activeTool !== 'Global library' && activeTool !== 'Playbooks' && activeTool !== 'All Matters' && !dockMinimized) ? `has-dock-gutter has-dock-gutter-${dockPosition}` : ''} ${submittedQuery ? 'has-chat' : ''} ${['Chronology', 'Case mapping', 'Overview', 'All Matters'].includes(activeTool) ? 'artifact-workspace-shell' : ''} ${isLibraryWorkspace ? 'library-workspace-shell' : ''} ${isMatterDocsWorkspace ? 'matter-docs-workspace-shell' : ''} ${isNotesWorkspace ? 'notes-workspace-shell' : ''} ${activeTool === 'All Matters' ? 'all-matters-workspace-shell' : ''} ${activeTool === 'Overview' ? 'overview-workspace-shell' : ''}`}>
           {activeTool === 'All Matters' ? (
             <div className="all-matters-workspace">
               <div className="all-matters-header">
@@ -2102,6 +2342,18 @@ export default function App() {
                     <span>Share</span>
                   </button>
 
+                  {erpSyncOptions.enableTimeEntry && (
+                    <button
+                      className="btn-matter-hub-share"
+                      onClick={() => setErpTimeModalOpen(true)}
+                      title="Push work & billable time to ERP"
+                      type="button"
+                    >
+                      <Icon name="clock" size={13} />
+                      <span>Log Time to ERP</span>
+                    </button>
+                  )}
+
                   <button
                     className="btn-matter-hub-more"
                     onClick={() => setMatterActions(matterActions === matter ? '' : matter)}
@@ -2112,6 +2364,26 @@ export default function App() {
                   </button>
                 </div>
               </div>
+
+              {erpMattersMap[matter] && (
+                <div className="mx-6 mt-3 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#e4dfd5] bg-white px-4 py-2.5 text-xs text-[#38332b]">
+                  <div className="flex flex-wrap items-center gap-3">
+                    <span className="rounded-md bg-[#a64927]/10 px-2 py-0.5 font-semibold text-[#a64927]">
+                      ERP: {erpMattersMap[matter].caseNumber}
+                    </span>
+                    <span><strong>Court:</strong> {erpMattersMap[matter].court}</span>
+                    <span><strong>Stage:</strong> {erpMattersMap[matter].stage}</span>
+                    <span><strong>Next Hearing:</strong> {erpMattersMap[matter].nextHearingDate}</span>
+                  </div>
+                  <button
+                    className="text-[11px] font-semibold text-[#a64927] hover:underline"
+                    onClick={() => setErpModalOpen(true)}
+                    type="button"
+                  >
+                    Re-sync ERP
+                  </button>
+                </div>
+              )}
 
               {/* Elevated Prominent Composer: + New chat in [Matter Name] */}
               <form
@@ -2630,6 +2902,254 @@ export default function App() {
                 </div>
               </div>
             </div>
+          ) : isMatterDocsWorkspace ? (
+            (() => {
+              const filteredMatterDocs = documents.filter((d) => {
+                const matchesMatter = matter === 'No matter — general query' ? true : d.matter === matter
+                const q = matterDocsSearch.trim().toLowerCase()
+                const matchesSearch = !q || d.name.toLowerCase().includes(q) || d.detail.toLowerCase().includes(q)
+                return matchesMatter && matchesSearch
+              })
+              const allSelected =
+                filteredMatterDocs.length > 0 &&
+                filteredMatterDocs.every((d) => selectedMatterDocs.includes(d.name))
+
+              return (
+                <div className="matter-docs-workspace">
+                  <div className="matter-docs-topbar">
+                    <div className="matter-docs-topbar-left">
+                      <span className="matter-docs-title">Library</span>
+                    </div>
+                    <div className="matter-docs-topbar-actions">
+                      <label className="matter-docs-search">
+                        <Icon name="search" size={14} />
+                        <input
+                          onChange={(e) => setMatterDocsSearch(e.target.value)}
+                          placeholder="Search..."
+                          type="search"
+                          value={matterDocsSearch}
+                        />
+                      </label>
+                      <button
+                        className="matter-docs-ask-btn"
+                        onClick={() => {
+                          setActiveTool('Ask LawVriksh')
+                          if (selectedMatterDocs.length > 0) {
+                            useSuggestion(`Analyse selected documents: ${selectedMatterDocs.join(', ')}`)
+                          }
+                        }}
+                        type="button"
+                      >
+                        <Icon name="spark" size={14} />
+                        <span>Ask</span>
+                      </button>
+                      <button
+                        className="matter-docs-upload-btn"
+                        onClick={() => {
+                          setFileScope('matter')
+                          setDrawerOpen(true)
+                        }}
+                        type="button"
+                      >
+                        <Icon name="plus" size={14} />
+                        <span>Upload</span>
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="matter-docs-subbar">
+                    <div className="matter-docs-count">
+                      <strong>Files</strong>
+                      <span>{filteredMatterDocs.length}</span>
+                    </div>
+                    <div className="matter-docs-subbar-actions">
+                      <span className="matter-docs-chip">
+                        <Icon name="briefcase" size={13} />
+                        <span>{matter}</span>
+                      </span>
+                      <span className="matter-docs-chip">
+                        <Icon name="clock" size={13} />
+                        <span>Modified</span>
+                      </span>
+                      <button
+                        className="matter-docs-pill-btn"
+                        onClick={() => {
+                          setFileScope('matrix')
+                          setDrawerOpen(true)
+                        }}
+                        type="button"
+                      >
+                        <Icon name="folder" size={13} />
+                        <span>New collection</span>
+                      </button>
+                      <button
+                        className="matter-docs-pill-btn"
+                        onClick={() => setSelectedMatterDocs([])}
+                        type="button"
+                      >
+                        <Icon name="trash" size={13} />
+                        <span>Recycle bin</span>
+                      </button>
+                      <div className="matter-docs-view-toggle">
+                        <button
+                          className={matterDocsViewMode === 'list' ? 'active' : ''}
+                          onClick={() => setMatterDocsViewMode('list')}
+                          title="List view"
+                          type="button"
+                        >
+                          <Icon name="menu" size={13} />
+                          <span>List</span>
+                        </button>
+                        <button
+                          className={matterDocsViewMode === 'grid' ? 'active' : ''}
+                          onClick={() => setMatterDocsViewMode('grid')}
+                          title="Grid view"
+                          type="button"
+                        >
+                          <Icon name="table" size={13} />
+                          <span>Grid</span>
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+
+                  {matterDocsViewMode === 'list' ? (
+                    <div className="matter-docs-table-wrap">
+                      <div className="matter-docs-table-row matter-docs-table-head">
+                        <input
+                          aria-label="Select all documents"
+                          checked={allSelected}
+                          onChange={(e) => {
+                            if (e.target.checked) {
+                              setSelectedMatterDocs(filteredMatterDocs.map((d) => d.name))
+                            } else {
+                              setSelectedMatterDocs([])
+                            }
+                          }}
+                          type="checkbox"
+                        />
+                        <span>Document</span>
+                        <span>Source</span>
+                        <span>Modified</span>
+                        <span>Ready to ask</span>
+                        <span>Action</span>
+                      </div>
+                      {filteredMatterDocs.map((doc) => {
+                        const checked = selectedMatterDocs.includes(doc.name)
+                        return (
+                          <div className="matter-docs-table-row" key={`${doc.matter}-${doc.name}`}>
+                            <input
+                              aria-label={`Select ${doc.name}`}
+                              checked={checked}
+                              onChange={(e) => {
+                                setSelectedMatterDocs((prev) =>
+                                  e.target.checked
+                                    ? [...prev, doc.name]
+                                    : prev.filter((n) => n !== doc.name),
+                                )
+                              }}
+                              type="checkbox"
+                            />
+                            <div className="matter-docs-file-cell">
+                              <span className="matter-docs-pdf-badge">
+                                <Icon name="file" size={15} />
+                              </span>
+                              <div>
+                                <strong>{doc.name}</strong>
+                                <small>{doc.size || '2.4 MB'} • {doc.detail}</small>
+                              </div>
+                            </div>
+                            <span className="matter-docs-source-text">{doc.matter}</span>
+                            <span className="matter-docs-date-text">27 Nov 2026</span>
+                            <span>
+                              <span className="matter-docs-ready-pill">Ready</span>
+                            </span>
+                            <div className="matter-docs-action-cell">
+                              <button
+                                className="matter-docs-facts-btn"
+                                onClick={() => {
+                                  attachFileToChat(doc.name)
+                                  setActiveTool('Ask LawVriksh')
+                                  useSuggestion(`Extract key facts and issues from ${doc.name}`)
+                                }}
+                                type="button"
+                              >
+                                View facts
+                              </button>
+                              <button
+                                aria-label={`More actions for ${doc.name}`}
+                                className="matter-docs-more-btn"
+                                onClick={() => {
+                                  attachFileToChat(doc.name)
+                                  setDrawerOpen(true)
+                                  setFileScope('in-chat')
+                                }}
+                                type="button"
+                              >
+                                <Icon name="more-vertical" size={14} />
+                              </button>
+                            </div>
+                          </div>
+                        )
+                      })}
+                      {filteredMatterDocs.length === 0 && (
+                        <div className="matter-docs-empty">
+                          No documents found for <strong>{matter}</strong>. Click <strong>+ Upload</strong> to add case files.
+                        </div>
+                      )}
+                    </div>
+                  ) : (
+                    <div className="matter-docs-grid">
+                      {filteredMatterDocs.map((doc) => {
+                        const checked = selectedMatterDocs.includes(doc.name)
+                        return (
+                          <div className="matter-docs-grid-card" key={`${doc.matter}-${doc.name}`}>
+                            <div className="matter-docs-grid-card-top">
+                              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                                <input
+                                  aria-label={`Select ${doc.name}`}
+                                  checked={checked}
+                                  onChange={(e) => {
+                                    setSelectedMatterDocs((prev) =>
+                                      e.target.checked
+                                        ? [...prev, doc.name]
+                                        : prev.filter((n) => n !== doc.name),
+                                    )
+                                  }}
+                                  type="checkbox"
+                                />
+                                <span className="matter-docs-pdf-badge">
+                                  <Icon name="file" size={15} />
+                                </span>
+                              </div>
+                              <span className="matter-docs-ready-pill">Ready</span>
+                            </div>
+                            <div className="matter-docs-grid-card-body">
+                              <strong title={doc.name}>{doc.name}</strong>
+                              <small>{doc.matter}</small>
+                              <small>{doc.size || '2.4 MB'} • 27 Nov 2026</small>
+                            </div>
+                            <div className="matter-docs-grid-card-footer">
+                              <button
+                                className="matter-docs-facts-btn"
+                                onClick={() => {
+                                  attachFileToChat(doc.name)
+                                  setActiveTool('Ask LawVriksh')
+                                  useSuggestion(`Extract key facts and issues from ${doc.name}`)
+                                }}
+                                type="button"
+                              >
+                                View facts
+                              </button>
+                            </div>
+                          </div>
+                        )
+                      })}
+                    </div>
+                  )}
+                </div>
+              )
+            })()
           ) : isLibraryWorkspace ? (
             <div className="document-workspace">
               <div className="document-workspace-header minimal">
@@ -3181,17 +3701,56 @@ export default function App() {
                       event.currentTarget.form?.requestSubmit()
                     }
                   }}
-                  placeholder="Ask anything about this matter..."
+                  placeholder={
+                    composerMode === 'draft'
+                      ? 'Describe the legal notice, pleading, or agreement you want to draft...'
+                      : 'Ask anything about this matter...'
+                  }
                   rows={2}
                   value={query}
                 />
                 <div className="composer-controls">
                   <div>
                     <button aria-label="Attach a document" className="attach-button" type="button"><Icon name="paperclip" size={18} /></button>
-                    <button className="context-pill" onClick={() => { setFileScope('matter'); setDrawerOpen(true) }} type="button">
-                      <span className="context-dot" />
-                      {matter === 'No matter — general query' ? 'General' : 'Matter files'}
+                    <div aria-label="Composer mode" className="composer-mode-switch" role="group">
+                      <button
+                        className={composerMode === 'ask' ? 'active' : ''}
+                        onClick={() => setComposerMode('ask')}
+                        type="button"
+                      >
+                        <Icon name="chat" size={13} />
+                        <span>Ask</span>
+                      </button>
+                      <button
+                        className={composerMode === 'draft' ? 'active' : ''}
+                        onClick={() => setComposerMode('draft')}
+                        type="button"
+                      >
+                        <Icon name="draft" size={13} />
+                        <span>Draft</span>
+                      </button>
+                    </div>
+                    <button
+                      aria-pressed={researchMode}
+                      className={`context-pill ${researchMode ? 'is-research-active' : ''}`}
+                      onClick={() => setResearchMode(!researchMode)}
+                      title="Toggle deep legal research mode"
+                      type="button"
+                    >
+                      <Icon name="spark" size={13} />
+                      <span>Research Mode</span>
                     </button>
+                    {erpMattersMap[matter] && (
+                      <button
+                        className="context-pill"
+                        onClick={() => setErpModalOpen(true)}
+                        title={`Grounded with ERP case ${erpMattersMap[matter].caseNumber}`}
+                        type="button"
+                      >
+                        <span className="context-dot" style={{ background: '#a64927' }} />
+                        ERP: {erpMattersMap[matter].caseNumber} • {erpMattersMap[matter].nextHearingDate}
+                      </button>
+                    )}
                   </div>
                   <button aria-label="Send message" className="send-button" disabled={!query.trim() && !attachedFile} type="submit">
                     <Icon name="arrow" size={19} />
@@ -3205,20 +3764,18 @@ export default function App() {
       </main>
 
       {
-                      activeFloatingMatter && activeTool !== 'Global library' && activeTool !== 'Playbooks' && (
+                      activeTool !== 'Global library' && activeTool !== 'Playbooks' && activeTool !== 'All Matters' && (
                         <>
-                          {isDraggingDock && (
+                          {isDraggingDock && activeFloatingMatter && (
                             <div className="dock-snap-indicators-layer">
-                              <div className={`dock-snap-indicator right ${snapTarget === 'right' ? 'is-active' : ''}`}><span>Right Dock</span></div>
-                              <div className={`dock-snap-indicator bottom ${snapTarget === 'bottom' ? 'is-active' : ''}`}><span>Bottom Dock</span></div>
-                              <div className={`dock-snap-indicator left ${snapTarget === 'left' ? 'is-active' : ''}`}><span>Left Dock</span></div>
-                              <div className={`dock-snap-indicator top ${snapTarget === 'top' ? 'is-active' : ''}`}><span>Top Dock</span></div>
+                              <div className={`dock-snap-indicator right ${snapTarget === 'right' ? 'is-active' : ''}`} />
+                              <div className={`dock-snap-indicator bottom ${snapTarget === 'bottom' ? 'is-active' : ''}`} />
                             </div>
                           )}
 
                           <aside
                             aria-label="Quick matter tools dock"
-                            className={`floating-tools-dock-container pos-${dockPosition} ${dockMinimized ? 'is-minimized' : ''} ${drawerOpen ? 'drawer-is-open' : ''} ${isDraggingDock ? 'is-dragging-free' : ''}`}
+                            className={`floating-tools-dock-container pos-${dockPosition} ${drawerOpen ? 'drawer-is-open' : ''} ${isDraggingDock ? 'is-dragging-free' : ''} ${dockBallPhase !== 'open' ? 'is-dock-ball' : ''} ${!activeFloatingMatter ? 'is-dock-disabled' : ''}`}
                             style={
                               isDraggingDock && dockDragPos
                                 ? ({
@@ -3227,94 +3784,51 @@ export default function App() {
                                     right: 'auto',
                                     bottom: 'auto',
                                     transform: 'translate(-50%, -50%)',
-                                    '--dock-sidebar-offset': sidebarCollapsed ? '0px' : `${sidebarWidth}px`,
+                                    '--dock-left-offset': `${56 + ((isHomeWorkspace || isLibraryWorkspace) && !sidebarCollapsed ? sidebarWidth : 0)}px`,
+                                    '--dock-right-top': dockRightSlot === 'upper' ? '26%' : dockRightSlot === 'bottom' ? '74%' : '50%',
                                   } as React.CSSProperties)
                                 : ({
-                                    '--dock-sidebar-offset': sidebarCollapsed ? '0px' : `${sidebarWidth}px`,
+                                    '--dock-left-offset': `${56 + ((isHomeWorkspace || isLibraryWorkspace) && !sidebarCollapsed ? sidebarWidth : 0)}px`,
+                                    '--dock-right-top': dockRightSlot === 'upper' ? '26%' : dockRightSlot === 'bottom' ? '74%' : '50%',
                                   } as React.CSSProperties)
                             }
                           >
-                            <button
-                              className="dock-collapse-trigger"
-                              onClick={() => setDockMinimized(!dockMinimized)}
-                              title={dockMinimized ? 'Expand tools dock' : 'Minimize tools dock'}
-                              type="button"
-                            >
-                              <Icon name={dockMinimized ? 'arrow' : 'close'} size={11} />
-                            </button>
-
                             <div className="floating-tools-island">
-                              <div
-                                className="dock-drag-grip"
-                                onPointerDown={handleDockPointerDown}
-                                title="Hold & drag to move dock (Right, Left, Bottom, or Top)"
-                              >
-                                <Icon name="grip" size={14} />
-                              </div>
-
-                              <div className="dock-pos-switcher-wrap">
-                                <button
-                                  aria-label="Change dock position"
-                                  className={`dock-pos-toggle-btn ${positionMenuOpen ? 'active' : ''}`}
-                                  onClick={() => setPositionMenuOpen(!positionMenuOpen)}
-                                  title={`Current: ${dockPosition.toUpperCase()}. Click to switch side.`}
-                                  type="button"
-                                >
-                                  <Icon name="move" size={13} />
-                                </button>
-                                {positionMenuOpen && (
-                                  <div className="dock-pos-flyout" onClick={(e) => e.stopPropagation()}>
-                                    <div className="dock-pos-flyout-title">Dock Position</div>
-                                    <div className="dock-pos-grid">
-                                      <button className={dockPosition === 'top' ? 'selected' : ''} onClick={() => { setDockPosition('top'); setPositionMenuOpen(false) }}>
-                                        <span>↑</span> Top
-                                      </button>
-                                      <div className="dock-pos-mid-row">
-                                        <button className={dockPosition === 'left' ? 'selected' : ''} onClick={() => { setDockPosition('left'); setPositionMenuOpen(false) }}>
-                                          <span>←</span> Left
-                                        </button>
-                                        <button className={dockPosition === 'right' ? 'selected' : ''} onClick={() => { setDockPosition('right'); setPositionMenuOpen(false) }}>
-                                          Right <span>→</span>
-                                        </button>
-                                      </div>
-                                      <button className={dockPosition === 'bottom' ? 'selected' : ''} onClick={() => { setDockPosition('bottom'); setPositionMenuOpen(false) }}>
-                                        <span>↓</span> Bottom
-                                      </button>
-                                    </div>
-                                  </div>
-                                )}
-                              </div>
-
-                              <div className="floating-matter-tag" title={activeFloatingMatter}>
-                                <span>{floatingMatterInitials}</span>
-                              </div>
-
                               <button
-                                className={`floating-dock-btn ${activeTool === 'Overview' ? 'active' : ''}`}
-                                data-label="Overview"
-                                onClick={() => openMatterOverview(activeFloatingMatter)}
-                                title="Matter Overview"
+                                className={`floating-matter-tag ${activeTool === 'Overview' ? 'is-overview-active' : ''}`}
+                                disabled={!activeFloatingMatter}
+                                onPointerDown={(e) => {
+                                  if (!activeFloatingMatter) return
+                                  handleDockPointerDown(e)
+                                }}
+                                style={{ cursor: !activeFloatingMatter ? 'not-allowed' : isDraggingDock ? 'grabbing' : 'pointer' }}
+                                title={activeFloatingMatter ? `${activeFloatingMatter} — Click for Matter Overview, or hold & drag to move` : 'Select a matter to enable tools'}
                                 type="button"
                               >
-                                <Icon name="spark" size={17} />
+                                <span>{activeFloatingMatter ? floatingMatterInitials : '—'}</span>
+                                <span aria-hidden="true" className="floating-matter-overview-badge">
+                                  <Icon name="spark" size={9} />
+                                </span>
                               </button>
 
                               <button
                                 className={`floating-dock-btn ${activeTool === 'Documents' ? 'active' : ''}`}
                                 data-label="Documents"
-                                onClick={() => { setMatter(activeFloatingMatter); openTool(matterTools[1]) }}
-                                title={`Documents (${floatingMatterDocumentCount})`}
+                                disabled={!activeFloatingMatter}
+                                onClick={() => { if (!activeFloatingMatter) return; setMatter(activeFloatingMatter); openTool(matterTools[1]) }}
+                                title={activeFloatingMatter ? `Documents (${floatingMatterDocumentCount})` : 'Select a matter first'}
                                 type="button"
                               >
                                 <Icon name="folder" size={17} />
-                                <span className="floating-badge">{floatingMatterDocumentCount}</span>
+                                {activeFloatingMatter && <span className="floating-badge">{floatingMatterDocumentCount}</span>}
                               </button>
 
                               <button
                                 className={`floating-dock-btn ${activeTool === 'Case mapping' ? 'active' : ''}`}
                                 data-label="Case mapping"
-                                onClick={() => { setMatter(activeFloatingMatter); openTool(matterTools[2]) }}
-                                title="Case mapping"
+                                disabled={!activeFloatingMatter}
+                                onClick={() => { if (!activeFloatingMatter) return; setMatter(activeFloatingMatter); openTool(matterTools[2]) }}
+                                title={activeFloatingMatter ? 'Case mapping' : 'Select a matter first'}
                                 type="button"
                               >
                                 <Icon name="map" size={17} />
@@ -3323,8 +3837,9 @@ export default function App() {
                               <button
                                 className={`floating-dock-btn ${activeTool === 'Chronology' ? 'active' : ''}`}
                                 data-label="Chronology"
-                                onClick={() => { setMatter(activeFloatingMatter); openTool(matterTools[3]) }}
-                                title="Chronology"
+                                disabled={!activeFloatingMatter}
+                                onClick={() => { if (!activeFloatingMatter) return; setMatter(activeFloatingMatter); openTool(matterTools[3]) }}
+                                title={activeFloatingMatter ? 'Chronology' : 'Select a matter first'}
                                 type="button"
                               >
                                 <Icon name="clock" size={17} />
@@ -3333,8 +3848,9 @@ export default function App() {
                               <button
                                 className={`floating-dock-btn ${activeTool === 'Tabular review' ? 'active' : ''}`}
                                 data-label="Tabular review"
-                                onClick={() => { setMatter(activeFloatingMatter); openTool(matterTools[4]) }}
-                                title="Tabular review"
+                                disabled={!activeFloatingMatter}
+                                onClick={() => { if (!activeFloatingMatter) return; setMatter(activeFloatingMatter); openTool(matterTools[4]) }}
+                                title={activeFloatingMatter ? 'Tabular review' : 'Select a matter first'}
                                 type="button"
                               >
                                 <Icon name="table" size={17} />
@@ -3343,8 +3859,9 @@ export default function App() {
                               <button
                                 className={`floating-dock-btn ${activeTool === 'Notes' ? 'active' : ''}`}
                                 data-label="Notes"
-                                onClick={() => { setMatter(activeFloatingMatter); openTool(matterTools[6]) }}
-                                title="Matter notes"
+                                disabled={!activeFloatingMatter}
+                                onClick={() => { if (!activeFloatingMatter) return; setMatter(activeFloatingMatter); openTool(matterTools[6]) }}
+                                title={activeFloatingMatter ? 'Matter notes' : 'Select a matter first'}
                                 type="button"
                               >
                                 <Icon name="note" size={17} />
@@ -3355,8 +3872,9 @@ export default function App() {
                               <button
                                 className={`floating-dock-btn more-btn ${floatingDockExpanded ? 'active' : ''}`}
                                 data-label="More actions"
-                                onClick={() => setFloatingDockExpanded(!floatingDockExpanded)}
-                                title="More matter tools"
+                                disabled={!activeFloatingMatter}
+                                onClick={() => activeFloatingMatter && setFloatingDockExpanded(!floatingDockExpanded)}
+                                title={activeFloatingMatter ? 'More matter tools' : 'Select a matter first'}
                                 type="button"
                               >
                                 <Icon name="more" size={17} />
@@ -3381,6 +3899,12 @@ export default function App() {
                                       <Icon name="briefcase" size={16} />
                                       <span>Matter Overview</span>
                                     </button>
+                                    {erpSyncOptions.enableTimeEntry && (
+                                      <button onClick={() => { if (!activeFloatingMatter) return; setMatter(activeFloatingMatter); setErpTimeModalOpen(true); setFloatingDockExpanded(false) }}>
+                                        <Icon name="clock" size={16} />
+                                        <span>Log Time to ERP</span>
+                                      </button>
+                                    )}
                                   </div>
                                 </div>
                               )}
@@ -3933,6 +4457,32 @@ export default function App() {
                         </div>
                       )
                     }
+
+      <ErpIntegrationModal
+        connected={erpConnected}
+        erpUrl={erpUrl}
+        lastSyncedAt={erpLastSyncedAt}
+        onClose={() => setErpModalOpen(false)}
+        onDisconnect={handleErpDisconnect}
+        onSyncSuccess={handleErpSyncSuccess}
+        open={erpModalOpen}
+        roleScope={erpRoleScope}
+        syncedDocsCount={documents.filter((d) => d.detail.startsWith('Synced from')).length}
+        syncedMattersCount={Object.keys(erpMattersMap).length}
+        syncOptions={erpSyncOptions}
+        userId={erpUserId}
+      />
+
+      <ErpTimeEntryModal
+        defaultSummary={currentChat?.query ? `Research & analysis: ${currentChat.query}` : undefined}
+        erpMeta={erpMattersMap[matter]}
+        erpUrl={erpUrl}
+        matterName={matter}
+        onClose={() => setErpTimeModalOpen(false)}
+        onEntryRecorded={(receipt) => setErpTimeEntries((prev) => [receipt, ...prev])}
+        open={erpTimeModalOpen}
+        recentEntries={erpTimeEntries}
+      />
     </div>
               )
 }

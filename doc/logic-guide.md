@@ -141,7 +141,8 @@ A 56px dark/neutral vertical rail (`.utility-rail`) providing 1-click mode switc
 - **`[📚]` Global Library**: Opens repository search across all evidentiary records.
 - **`[📖]` Playbooks**: Standardizes strategic clauses and arguments.
 - **`[📝]` Saved Notes**: Personal attorney scratchpads and research briefs.
-- **Bottom Profile**: User initials badge with firm workspace settings.
+- **Theme Switcher (`Light` / `Dark` / `System`)**: Positioned above the AI Usage & Profile badges, persisting selection in `localStorage` and following `prefers-color-scheme: dark` when set to `System`.
+- **Bottom Profile**: User initials badge with firm workspace settings and ERP & Integrations.
 
 ---
 
@@ -201,7 +202,9 @@ A 56px dark/neutral vertical rail (`.utility-rail`) providing 1-click mode switc
 
 ### B. AI Legal Composer
 - Multi-line textarea with auto-resizing and keyboard listeners (`Enter` submits, `Shift+Enter` inserts line break).
-- **Context Pill**: Shows green dot and switches between `General` and `Matter files`. Clicking opens the file drawer directly.
+- **Ask | Draft Mode Toggle**: Segmented pill (`.composer-mode-switch`) switching between `Ask` (chat bubble icon) and `Draft` (quill icon), tagging each created `MatterChat` with `mode: 'ask' | 'draft'`.
+- **Research Mode Pill**: Toggles `researchMode` for deep legal research (`Deep Legal Research` thinking label).
+- **ERP Grounding Chip**: When the active matter is synced from an ERP, displays `ERP: <caseNumber> • <nextHearingDate>` and grounds responses with live ERP metadata.
 - **Native File Drag & Drop Target**:
   - Dragging any document from the File Drawer or Desktop over the composer triggers `.is-dragging` with terracotta border highlight.
   - Dropping automatically calls `attachFileToChat(fileName)` and grounds the prompt in that document.
@@ -236,46 +239,26 @@ Slides in from the right (`width: min(430px, 92vw)`). Elevated with:
 
 ---
 
-## 8. Movable & 4-Edge Snappable Floating Tools Dock
+## 8. Movable Floating Tools Dock (Bottom Center & 3-Slot Right)
 
-A relocatable quick-tools dock (`.floating-tools-dock-container`) for instant access to legal intelligence tools.
+A relocatable pastel-tinted circular quick-tools dock (`.floating-tools-dock-container`) for instant access to legal intelligence tools.
 
-```
-       [Top Dock: Horizontal Pill]
-  ┌────────────────────────────────────┐
-  │                                    │
-[Left]           WORKSPACE           [Right]
-(Vertical)                           (Vertical - Default)
-  │                                    │
-  └────────────────────────────────────┘
-     [Bottom Dock: Horizontal Pill]
-```
+### A. Placement Specifications
 
-### A. 4 Edge Placement Specifications
+| Position | Orientation | CSS Positioning | Notes |
+|---|---|---|---|
+| **Bottom** (Default) | Horizontal Pill | `bottom: 18px; left: calc(50% + (var(--dock-left-offset, 56px) / 2)); transform: translateX(-50%)` | Always centered on the active page content area; adjusts dynamically when the sidebar expands, collapses, or hides. |
+| **Right** | Vertical Column | `right: 18px; top: var(--dock-right-top, 50%); transform: translateY(-50%)` | Snaps strictly to 3 vertical slots: **Upper (`26%`)**, **Middle (`50%`)**, or **Bottom (`74%`)**. |
 
-| Position | Orientation | CSS Positioning | Flyout Direction | Collapse Trigger |
-|---|---|---|---|---|
-| **Right** (Default) | Vertical Column | `right: 18px; top: 50%; transform: translateY(-50%)` | Left (`right: 56px`) | Left (`left: -11px`) |
-| **Left** | Vertical Column | `left: calc(var(--offset) + 16px); top: 50%; translateY(-50%)` | Right (`left: 56px`) | Right (`right: -11px`) |
-| **Bottom** | Horizontal Pill | `bottom: 18px; left: 50%; transform: translateX(-50%)` | Upward (`bottom: 58px`) | Top (`top: -11px`) |
-| **Top** | Horizontal Pill | `top: 76px; left: 50%; transform: translateX(-50%)` | Downward (`top: 58px`) | Bottom (`bottom: -11px`) |
+### B. Matter Circle Interaction & Ball-Morph Animation
 
-### B. Dual Relocation Mechanics
-
-1. **Physical Drag & Edge Snapping**:
-   - Holding the **6-Dot Drag Grip Handle** (`.dock-drag-grip`) initiates direct cursor tracking.
-   - Screen boundaries activate snap zones (`.dock-snap-indicator.is-active`).
-   - Releasing the pointer snaps the dock to the nearest edge (`Right`, `Left`, `Bottom`, or `Top`).
-2. **1-Click Directional Switcher**:
-   - The Move icon button (`.dock-pos-toggle-btn`) opens a directional pad flyout with 4 buttons: `↑ Top`, `← Left`, `→ Right`, `↓ Bottom`.
-   - Clicking immediately relocates the dock with a 260ms cubic-bezier transition.
+- **Merged Matter Circle (`.floating-matter-tag`)**: Combines the active matter initials with a corner **Overview** badge (`.floating-matter-overview-badge`).
+  - **Click** opens **Matter Overview**.
+  - **Hold & Drag** collapses all tool buttons into a pulsing circular ball (`.is-dock-ball`) that follows the cursor across the screen, highlights the **Bottom** or **Right** snap zone, glides to the target slot on release, and smoothly expands back open.
+- **Dimmed Disabled State (`.is-dock-disabled`)**: When no matter is selected, the dock remains visible in dimmed pastel light (`opacity: 0.48; filter: saturate(0.75)`) with all buttons non-clickable.
 
 ### C. Gutter & Drawer Stacking Contract
-- Workspace padding automatically respects the dock position:
-  - `.has-dock-gutter-right` -> `padding-right: 76px`
-  - `.has-dock-gutter-left` -> `padding-left: 76px`
-  - `.has-dock-gutter-bottom` -> `padding-bottom: 76px`
-  - `.has-dock-gutter-top` -> `padding-top: 56px`
+- Workspace padding respects the dock position (`has-dock-gutter-right`, `has-dock-gutter-bottom`).
 - When the File Drawer opens (`drawerOpen === true`), `.drawer-is-open` subordinates the dock:
   ```css
   .floating-tools-dock-container.drawer-is-open {
@@ -287,6 +270,13 @@ A relocatable quick-tools dock (`.floating-tools-dock-container`) for instant ac
   ```
 
 ---
+
+## 10. Full-Page Workspaces & ERP Connector
+
+- **Full-Size Sidebar-Free Views**: **All Matters**, **Matter Overview**, and **Matter Documents (`Documents`)** hide the left sidebar (`width: 0`) and span the full page width. **Matter Documents** provides a `Search...`, `Ask`, `+ Upload`, `New collection`, `Recycle bin`, and **List | Grid** view toggle.
+- **ERP System Connector (`src/lib/erp/scraper.ts`, `src/app/api/erp/connect`, `src/app/api/erp/time-entry`)**:
+  - `ErpIntegrationModal` connects to user-supplied ERP portals via server-side form scraping (with CSRF/cookie handling and explicit CAPTCHA/JS-encryption detection), syncing matters, hearing dates, and documents into LawVriksh, plus a sample MPHC ERP preview mode.
+  - `ErpTimeEntryModal` pushes billable time entries from **Matter Overview** and the **Floating Tools Dock** (`Log Time to ERP`).
 
 ## 9. CSS Design Tokens, Stacking (Z-Index), & Edge Cases
 
