@@ -46,7 +46,13 @@ const nextConfig: NextConfig = {
   // Dev-only - ignored by `next build`.
   //
   // Next.js compares the Origin hostname without its port for dev resources.
-  allowedDevOrigins: makePublicPreviewURL ? [makePublicPreviewURL.hostname] : [],
+  allowedDevOrigins: [
+    ...(makePublicPreviewURL ? [makePublicPreviewURL.hostname] : []),
+    'licit-chanel-zoophily.ngrok-free.dev',
+    '*.ngrok-free.dev',
+    '*.ngrok-free.app',
+    '10.246.114.123',
+  ],
   // Prerender source maps add ~100 MB per static build worker
   enablePrerenderSourceMaps: false,
   experimental: {

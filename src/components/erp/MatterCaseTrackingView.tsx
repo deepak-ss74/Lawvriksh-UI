@@ -2,11 +2,15 @@
 
 import React from 'react'
 import type { ErpCaseUpdate, ErpMatterMetadata } from '@/lib/erp/types'
+import { OfficeReportSection } from './OfficeReportSection'
 
 type MatterCaseTrackingViewProps = {
   matterName: string
   erpMeta?: ErpMatterMetadata
+  filNo?: string
+  isAutoSync?: boolean
   updates: ErpCaseUpdate[]
+  onToggleAutoSync?: (caseNumber: string) => void
   onOpenErpManagement: () => void
   onSyncNow: () => void
 }
@@ -14,7 +18,10 @@ type MatterCaseTrackingViewProps = {
 export function MatterCaseTrackingView({
   matterName,
   erpMeta,
+  filNo,
+  isAutoSync = false,
   updates,
+  onToggleAutoSync,
   onOpenErpManagement,
   onSyncNow,
 }: MatterCaseTrackingViewProps) {
@@ -40,6 +47,16 @@ export function MatterCaseTrackingView({
           </p>
         </div>
         <div className="erp-mgmt-header-actions">
+          {erpMeta && onToggleAutoSync && (
+            <button
+              className={`erp-mini-btn ${isAutoSync ? 'is-active' : ''}`}
+              onClick={() => onToggleAutoSync(erpMeta.caseNumber)}
+              style={{ padding: '8px 12px', fontSize: 12.5 }}
+              type="button"
+            >
+              {isAutoSync ? 'Automatically Sync' : 'Manually Sync'}
+            </button>
+          )}
           <button className="erp-btn-secondary" onClick={onOpenErpManagement} type="button">
             Open ERP Management
           </button>
@@ -47,6 +64,10 @@ export function MatterCaseTrackingView({
             Sync Updates
           </button>
         </div>
+      </div>
+
+      <div className="mb-4 mt-4">
+        <OfficeReportSection caseNumber={erpMeta?.caseNumber} filNo={filNo} />
       </div>
 
       {matterUpdates.length === 0 ? (

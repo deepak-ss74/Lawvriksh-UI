@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { ErpIntegrationModal } from '@/components/erp/ErpIntegrationModal'
 import { ErpImportModal } from '@/components/erp/ErpImportModal'
-import { ErpManagementWorkspace } from '@/components/erp/ErpManagementWorkspace'
 import { ErpTimeEntryModal } from '@/components/erp/ErpTimeEntryModal'
 import { GlobalCaseTrackingWorkspace, type StandaloneTrackedCase } from '@/components/erp/GlobalCaseTrackingWorkspace'
 import { MatterCaseTrackingView } from '@/components/erp/MatterCaseTrackingView'
@@ -160,6 +159,7 @@ export interface AppDocument {
   category: DocumentCategory
   size: string
   inChronology: boolean
+  sourceUrl?: string
 }
 
 import {
@@ -188,7 +188,13 @@ const matterTools: { title: string; icon: IconName; prompt?: string; count?: str
   { title: 'Hearing prep', icon: 'spark', prompt: 'Prepare a hearing checklist and argument outline' },
 ]
 
-export default function App() {
+export type MobileToolsMode = 'default' | 'fab-sheet' | 'header-pill' | 'top-strip'
+
+export default function App({
+  mobileToolsMode = 'default',
+}: {
+  mobileToolsMode?: MobileToolsMode
+} = {}) {
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
   const [drawerOpen, setDrawerOpen] = useState(false)
@@ -205,7 +211,8 @@ export default function App() {
   const [pendingMatterTool, setPendingMatterTool] = useState('')
   const [activeTool, setActiveTool] = useState('Ask LawVriksh')
   const [allMattersSearch, setAllMattersSearch] = useState('')
-  const [allMattersCategoryTab, setAllMattersCategoryTab] = useState<'All' | 'Litigation' | 'Arbitration' | 'Corporate & Regulatory' | 'IP & Tech'>('All')
+  const [allMattersCategoryTab, setAllMattersCategoryTab] = useState<'All' | 'ERP Imported' | 'Litigation' | 'Arbitration' | 'Corporate & Regulatory' | 'IP & Tech'>('All')
+  const [allMattersSort, setAllMattersSort] = useState<'modification_latest' | 'created_latest' | 'newest' | 'oldest'>('modification_latest')
   const [allMattersViewMode, setAllMattersViewMode] = useState<'grid' | 'table'>('grid')
   const [overviewInput, setOverviewInput] = useState('')
   const [matterHubTab, setMatterHubTab] = useState<'chats' | 'overview' | 'sources'>('chats')
@@ -239,6 +246,19 @@ export default function App() {
   const [libraryViewMode, setLibraryViewMode] = useState<'table' | 'grid'>('table')
   const [matterDocsViewMode, setMatterDocsViewMode] = useState<'list' | 'grid'>('list')
   const [matterDocsSearch, setMatterDocsSearch] = useState('')
+  const [docSortOrder, setDocSortOrder] = useState<'newest' | 'oldest'>('newest')
+  const [previewSection, setPreviewSection] = useState<string>('All')
+  const [pendingRemainingDocsImport, setPendingRemainingDocsImport] = useState<{
+    filNo: string
+    caseNumber: string
+    matterName: string
+  } | null>(null)
+  const [previewPdfDoc, setPreviewPdfDoc] = useState<{
+    name: string
+    matter: string
+    detail: string
+    sourceUrl?: string
+  } | null>(null)
   const [selectedMatterDocs, setSelectedMatterDocs] = useState<string[]>([])
   const [matterDocSection, setMatterDocSection] = useState<string>('All')
   const [customDocSections, setCustomDocSections] = useState<string[]>([])
@@ -254,21 +274,24 @@ export default function App() {
   const [floatingDiscoveryOpen, setFloatingDiscoveryOpen] = useState(false)
   const [dockMinimized, setDockMinimized] = useState(false)
   const [dockMatter, setDockMatter] = useState<string | null>(null)
-  const [dockPosition, setDockPosition] = useState<'right' | 'bottom'>('bottom')
+  const [dockPosition, setDockPosition] = useState<'right' | 'bottom'>('right')
   const [dockRightSlot, setDockRightSlot] = useState<'upper' | 'middle' | 'bottom'>('middle')
   const [isDraggingDock, setIsDraggingDock] = useState(false)
   const [dockBallPhase, setDockBallPhase] = useState<'open' | 'ball' | 'traveling'>('open')
+  const [mobileToolsSheetOpen, setMobileToolsSheetOpen] = useState(false)
   const [dockDragPos, setDockDragPos] = useState<{ x: number; y: number } | null>(null)
   const [snapTarget, setSnapTarget] = useState<'right' | 'bottom' | null>(null)
   const [snapRightSlot, setSnapRightSlot] = useState<'upper' | 'middle' | 'bottom'>('middle')
   const [erpModalOpen, setErpModalOpen] = useState(false)
   const [erpImportModalOpen, setErpImportModalOpen] = useState(false)
+  const [pendingErpImportAfterLogin, setPendingErpImportAfterLogin] = useState(false)
   const [erpSetupState, setErpSetupState] = useState<{ open: boolean; label: string }>({
     open: false,
     label: '',
   })
   const [erpTimeModalOpen, setErpTimeModalOpen] = useState(false)
   const [erpConnected, setErpConnected] = useState(false)
+  const [erpHydrated, setErpHydrated] = useState(false)
   const [erpUrl, setErpUrl] = useState('https://erp.mphc.gov.in/login')
   const [erpUserId, setErpUserId] = useState('')
   const [erpLastSyncedAt, setErpLastSyncedAt] = useState<string | null>(null)
@@ -332,6 +355,153 @@ export default function App() {
     return () => media.removeEventListener('change', onChange)
   }, [])
 
+  useEffect(() => {
+    try {
+      const raw = window.localStorage.getItem('lawvriksh-erp-state')
+      if (raw) {
+        const saved = JSON.parse(raw) as {
+          erpConnected?: boolean
+          erpUrl?: string
+          erpUserId?: string
+          erpLastSyncedAt?: string | null
+          erpCauseList?: ErpCauseListItem[]
+          erpMyCases?: ErpCaseRecord[]
+          erpCaseUpdates?: StandaloneTrackedCase[]
+          trackedErpCases?: string[]
+          erpMattersMap?: Record<string, ErpMatterMetadata>
+          erpDocuments?: AppDocument[]
+          savedMatters?: string[]
+        }
+        const hasCases = Array.isArray(saved.erpMyCases) && saved.erpMyCases.length > 0
+        if (saved.erpConnected && hasCases) setErpConnected(true)
+        if (saved.erpUrl) setErpUrl(saved.erpUrl)
+        if (saved.erpUserId) setErpUserId(saved.erpUserId)
+        if (saved.erpLastSyncedAt) setErpLastSyncedAt(saved.erpLastSyncedAt)
+        if (Array.isArray(saved.erpCauseList)) setErpCauseList(saved.erpCauseList)
+        if (Array.isArray(saved.erpMyCases)) setErpMyCases(saved.erpMyCases)
+        if (Array.isArray(saved.erpCaseUpdates) && saved.erpCaseUpdates.length > 0) {
+          setErpCaseUpdates(saved.erpCaseUpdates)
+        }
+        if (Array.isArray(saved.trackedErpCases)) setTrackedErpCases(saved.trackedErpCases)
+        if (Array.isArray(saved.erpDocuments) && saved.erpDocuments.length > 0) {
+          setDocuments((prev) => {
+            const seen = new Set(prev.map((d) => `${d.matter}::${d.name}`))
+            const restored = saved.erpDocuments!.filter((d) => !seen.has(`${d.matter}::${d.name}`))
+            return [...restored, ...prev]
+          })
+        }
+        if (Array.isArray(saved.savedMatters) && saved.savedMatters.length > 0) {
+          setMatters((prev) => Array.from(new Set([...prev, ...saved.savedMatters!])))
+        }
+        if (saved.erpMattersMap) {
+          setErpMattersMap(saved.erpMattersMap)
+          const importedNames = Object.keys(saved.erpMattersMap)
+          if (importedNames.length > 0) {
+            setMatters((prev) => Array.from(new Set([...prev, ...importedNames])))
+          }
+        }
+      }
+
+      // Auto-login on page refresh if user opted into persistent login
+      const credsRaw = window.localStorage.getItem('lawvriksh-erp-creds')
+      if (credsRaw) {
+        const creds = JSON.parse(credsRaw) as {
+          erpUrl?: string
+          userId?: string
+          password?: string
+          autoLogin?: boolean
+        }
+        if (creds.autoLogin && creds.userId && creds.password) {
+          fetch('/api/erp/connect', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              erpUrl: creds.erpUrl || 'https://erp.mphc.gov.in/login',
+              userId: creds.userId,
+              password: creds.password,
+              syncOptions: {
+                syncMatters: true,
+                syncDocuments: true,
+                syncHearings: true,
+                enableTimeEntry: true,
+              },
+              roleScope: 'firm-admin',
+              maxCases: 0,
+            }),
+          })
+            .then((r) => r.json())
+            .then((data) => {
+              if (data?.ok) {
+                setErpConnected(true)
+                setErpUrl(data.erpUrl || creds.erpUrl || 'https://erp.mphc.gov.in/login')
+                setErpUserId(data.userId || creds.userId || '')
+                setErpLastSyncedAt(data.syncedAt || new Date().toISOString())
+                if (Array.isArray(data.causeList)) setErpCauseList(data.causeList)
+                if (Array.isArray(data.myCases) && data.myCases.length > 0) setErpMyCases(data.myCases)
+                if (Array.isArray(data.caseUpdates)) {
+                  setErpCaseUpdates((prev) => {
+                    const cnrOnly = prev.filter((u) => u.sourceType === 'cnr')
+                    const erpTagged = data.caseUpdates.map((u: ErpCaseUpdate) => ({
+                      ...u,
+                      sourceType: 'erp' as const,
+                    }))
+                    return [...erpTagged, ...cnrOnly]
+                  })
+                }
+              } else {
+                setErpConnected(false)
+              }
+            })
+            .catch(() => {
+              // keep cached state if offline
+            })
+        }
+      }
+    } catch {
+      // ignore invalid storage
+    } finally {
+      setErpHydrated(true)
+    }
+  }, [])
+
+  useEffect(() => {
+    if (!erpHydrated) return
+    try {
+      const erpDocuments = documents.filter((d) => d.sourceUrl || d.detail.startsWith('Synced from'))
+      window.localStorage.setItem(
+        'lawvriksh-erp-state',
+        JSON.stringify({
+          erpConnected,
+          erpUrl,
+          erpUserId,
+          erpLastSyncedAt,
+          erpCauseList,
+          erpMyCases,
+          erpCaseUpdates,
+          trackedErpCases,
+          erpMattersMap,
+          erpDocuments,
+          savedMatters: matters,
+        }),
+      )
+    } catch {
+      // ignore quota errors
+    }
+  }, [
+    erpHydrated,
+    erpConnected,
+    erpUrl,
+    erpUserId,
+    erpLastSyncedAt,
+    erpCauseList,
+    erpMyCases,
+    erpCaseUpdates,
+    trackedErpCases,
+    erpMattersMap,
+    documents,
+    matters,
+  ])
+
   const resolvedTheme = themeMode === 'system' ? (systemPrefersDark ? 'dark' : 'light') : themeMode
 
   useEffect(() => {
@@ -364,13 +534,14 @@ export default function App() {
       const erpTagged = payload.caseUpdates.map((u) => ({ ...u, sourceType: 'erp' as const }))
       return [...erpTagged, ...cnrOnly]
     })
-    setTrackedErpCases((prev) => {
-      if (prev.length > 0) return prev
-      return payload.myCases.map((c) => c.caseNumber)
-    })
+    if (pendingErpImportAfterLogin) {
+      setPendingErpImportAfterLogin(false)
+      setErpModalOpen(false)
+      setErpImportModalOpen(true)
+    }
   }
 
-  const handleImportErpCases = (selected: ErpCaseRecord[]) => {
+  const handleImportErpCases = async (selected: ErpCaseRecord[]) => {
     if (selected.length === 0) return
 
     const label =
@@ -380,60 +551,113 @@ export default function App() {
 
     setErpSetupState({ open: true, label })
 
-    window.setTimeout(() => {
-      setMatters((prev) => {
-        const next = new Set(prev)
-        selected.forEach((c) => next.add(c.matterName))
-        return Array.from(next)
-      })
-
-      setErpMattersMap((prev) => {
-        const updated = { ...prev }
-        selected.forEach((c) => {
-          updated[c.matterName] = {
-            caseNumber: c.caseNumber,
-            matterName: c.matterName,
-            court: c.court,
-            bench: c.bench,
-            nextHearingDate: c.nextHearingDate,
-            stage: c.stage,
-            opposingParty: c.opposingParty,
-            assignedRole: c.assignedRole,
-            sourceUrl: c.sourceUrl,
-            lastSyncedAt: c.lastSyncedAt,
+    // Fetch ALL tabs (Adv, B, OS, L, REF) on-demand for selected cases unless already synced with full tabs
+    let fetchedDocsByMatter: Record<string, ErpSyncedDocument[]> = {}
+    const needSync = selected.filter((c) => c.id.startsWith('erp-'))
+    if (needSync.length > 0) {
+      try {
+        const credsRaw = window.localStorage.getItem('lawvriksh-erp-creds')
+        const creds = credsRaw
+          ? (JSON.parse(credsRaw) as { erpUrl?: string; userId?: string; password?: string })
+          : null
+        if (creds?.userId && creds?.password) {
+          const res = await fetch('/api/erp/sync-cases', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              erpUrl: creds.erpUrl || erpUrl,
+              userId: creds.userId,
+              password: creds.password,
+              cases: needSync.slice(0, 10).map((c) => ({
+                fil_no: c.id.replace(/^erp-/, ''),
+                case_no: c.caseNumber,
+                matterName: c.matterName,
+              })),
+            }),
+          })
+          const payload = (await res.json()) as {
+            ok?: boolean
+            documentsByMatter?: Record<string, ErpSyncedDocument[]>
           }
-        })
-        return updated
-      })
+          if (payload.ok && payload.documentsByMatter) {
+            fetchedDocsByMatter = payload.documentsByMatter
+          }
+        }
+      } catch {
+        // continue with already-cached docs
+      }
+    }
 
-      setDocuments((prev) => {
-        const existingNames = new Set(prev.map((d) => `${d.matter}::${d.name}`))
-        const additions: AppDocument[] = selected
-          .flatMap((c) => c.documents)
-          .filter((d) => !existingNames.has(`${d.matter}::${d.name}`))
-          .map((d) => ({
-            name: d.name,
-            matter: d.matter,
-            category: 'case-record',
-            tone: d.tone,
-            detail: d.detail,
-            size: d.size || 'ERP file',
-            inChronology: true,
-          }))
-        return [...additions, ...prev]
-      })
+    setMatters((prev) => {
+      const next = new Set(prev)
+      selected.forEach((c) => next.add(c.matterName))
+      return Array.from(next)
+    })
 
-      setTrackedErpCases((prev) => {
-        const next = new Set(prev)
-        selected.forEach((c) => next.add(c.caseNumber))
-        return Array.from(next)
+    setErpMattersMap((prev) => {
+      const updated = { ...prev }
+      selected.forEach((c) => {
+        updated[c.matterName] = {
+          caseNumber: c.caseNumber,
+          matterName: c.matterName,
+          court: c.court,
+          bench: c.bench,
+          nextHearingDate: c.nextHearingDate,
+          stage: c.stage,
+          opposingParty: c.opposingParty,
+          assignedRole: c.assignedRole,
+          sourceUrl: c.sourceUrl,
+          lastSyncedAt: c.lastSyncedAt,
+        }
       })
+      return updated
+    })
 
-      setErpSetupState({ open: false, label: '' })
-    }, 5500)
+    if (Object.keys(fetchedDocsByMatter).length > 0) {
+      setErpMyCases((prev) =>
+        prev.map((c) =>
+          fetchedDocsByMatter[c.matterName]
+            ? { ...c, documents: fetchedDocsByMatter[c.matterName] }
+            : c,
+        ),
+      )
+    }
+
+    setDocuments((prev) => {
+      const existingNames = new Set(prev.map((d) => `${d.matter}::${d.name}`))
+      const additions: AppDocument[] = selected
+        .flatMap((c) =>
+          c.documents.length > 0 ? c.documents : fetchedDocsByMatter[c.matterName] || [],
+        )
+        .filter((d) => !existingNames.has(`${d.matter}::${d.name}`))
+        .map((d) => ({
+          name: d.name,
+          matter: d.matter,
+          category: 'case-record',
+          tone: d.tone,
+          detail: d.detail,
+          size: d.size || 'ERP file',
+          inChronology: true,
+          sourceUrl: d.sourceUrl,
+        }))
+      return [...additions, ...prev]
+    })
+
+    setTrackedErpCases((prev) => {
+      const next = new Set(prev)
+      selected.forEach((c) => next.add(c.caseNumber))
+      return Array.from(next)
+    })
+
+    setErpSetupState({ open: false, label: '' })
   }
 
   const handleErpDisconnect = () => {
+    try {
+      window.localStorage.removeItem('lawvriksh-erp-creds')
+    } catch {
+      // ignore
+    }
     setErpConnected(false)
     setErpLastSyncedAt(null)
     setErpCauseList([])
@@ -632,6 +856,11 @@ export default function App() {
   }
 
   const toggleSidebar = () => {
+    if (typeof window !== 'undefined' && window.innerWidth <= 820) {
+      setSidebarCollapsed(false)
+      setSidebarOpen((prev) => !prev)
+      return
+    }
     if (sidebarCollapsed) {
       setSidebarCollapsed(false)
       if (sidebarWidth < 200) setSidebarWidth(lastSidebarWidth || 280)
@@ -674,6 +903,7 @@ export default function App() {
   )
   const isLibraryWorkspace = activeTool === 'Global library'
   const isMatterDocsWorkspace = activeTool === 'Documents'
+  const showErpStatusDot = Object.keys(erpMattersMap).length > 0
   const isSideChatTool = ['Overview', 'Case mapping', 'Chronology', 'Tabular review', 'Notes', 'Hearing prep', 'Drafts', 'Case tracking'].includes(activeTool)
   const hasActiveConversation = Boolean(submittedQuery || activeChat)
   const showRightChatPanel = isSideChatTool && rightChatPanelOpen
@@ -1068,7 +1298,7 @@ export default function App() {
 
   function openMatterOverview(
     matterName: string,
-    initialTab: 'chats' | 'overview' | 'sources' = 'chats',
+    initialTab: 'chats' | 'overview' | 'sources' = 'overview',
     overviewOnly = false,
   ) {
     setMatter(matterName)
@@ -1151,16 +1381,21 @@ export default function App() {
     document.querySelector<HTMLTextAreaElement>('#legal-query')?.focus()
   }
 
-  function openTool(tool: (typeof matterTools)[number]) {
+  function openTool(tool: (typeof matterTools)[number], overrideMatter?: string) {
+    const targetMatter = overrideMatter || matter
     if (
       ['Case mapping', 'Chronology', 'Overview'].includes(tool.title) &&
-      matter === 'No matter — general query'
+      targetMatter === 'No matter — general query'
     ) {
       setPendingMatterTool(tool.title)
       setMatterMenuOpen(true)
       setMatterMoreOpen(false)
       setSidebarOpen(false)
       return
+    }
+
+    if (overrideMatter && overrideMatter !== matter) {
+      setMatter(overrideMatter)
     }
 
     setActiveTool(tool.title)
@@ -1617,55 +1852,166 @@ export default function App() {
   </div>
   )
 
+  const showMobileMatterTools =
+    activeTool !== 'Global library' &&
+    activeTool !== 'Playbooks' &&
+    activeTool !== 'All Matters' &&
+    activeTool !== 'ERP Management' &&
+    activeTool !== 'Case Tracking Hub'
+
+  const mobileMatterToolItems = [
+    {
+      id: 'Overview',
+      label: 'Overview',
+      icon: 'spark' as IconName,
+      active: activeTool === 'Overview',
+      run: () => {
+        if (!activeFloatingMatter) return
+        openMatterOverview(activeFloatingMatter, 'overview', true)
+      },
+    },
+    {
+      id: 'Documents',
+      label: 'Documents',
+      icon: 'folder' as IconName,
+      active: activeTool === 'Documents',
+      badge: activeFloatingMatter ? floatingMatterDocumentCount : undefined,
+      run: () => {
+        if (!activeFloatingMatter) return
+        openTool(matterTools[1], activeFloatingMatter)
+      },
+    },
+    {
+      id: 'Case mapping',
+      label: 'Case mapping',
+      icon: 'map' as IconName,
+      active: activeTool === 'Case mapping',
+      run: () => {
+        if (!activeFloatingMatter) return
+        openTool(matterTools[2], activeFloatingMatter)
+      },
+    },
+    {
+      id: 'Chronology',
+      label: 'Chronology',
+      icon: 'clock' as IconName,
+      active: activeTool === 'Chronology',
+      run: () => {
+        if (!activeFloatingMatter) return
+        openTool(matterTools[3], activeFloatingMatter)
+      },
+    },
+    {
+      id: 'Tabular review',
+      label: 'Tabular review',
+      icon: 'table' as IconName,
+      active: activeTool === 'Tabular review',
+      run: () => {
+        if (!activeFloatingMatter) return
+        openTool(matterTools[4], activeFloatingMatter)
+      },
+    },
+    {
+      id: 'Notes',
+      label: 'Matter notes',
+      icon: 'note' as IconName,
+      active: activeTool === 'Notes',
+      run: () => {
+        if (!activeFloatingMatter) return
+        openTool(matterTools[6], activeFloatingMatter)
+      },
+    },
+    {
+      id: 'Hearing prep',
+      label: 'Hearing prep',
+      icon: 'spark' as IconName,
+      active: activeTool === 'Hearing prep',
+      run: () => {
+        if (!activeFloatingMatter) return
+        openTool(matterTools[7], activeFloatingMatter)
+      },
+    },
+    {
+      id: 'Drafts',
+      label: 'Drafts',
+      icon: 'file' as IconName,
+      active: activeTool === 'Drafts',
+      run: () => {
+        if (!activeFloatingMatter) return
+        openTool(matterTools[5], activeFloatingMatter)
+      },
+    },
+    {
+      id: 'Case tracking',
+      label: 'Case tracking',
+      icon: 'globe' as IconName,
+      active: activeTool === 'Case tracking',
+      run: () => {
+        if (!activeFloatingMatter) return
+        setMatter(activeFloatingMatter)
+        setActiveTool('Case tracking')
+      },
+    },
+    ...(erpSyncOptions.enableTimeEntry
+      ? [
+          {
+            id: 'Log Time to ERP',
+            label: 'Log Time',
+            icon: 'briefcase' as IconName,
+            active: false,
+            run: () => {
+              if (!activeFloatingMatter) return
+              setMatter(activeFloatingMatter)
+              setErpTimeModalOpen(true)
+            },
+          },
+        ]
+      : []),
+  ]
+
+  const selectedMobileTool = mobileMatterToolItems.find((item) => item.active)
+
   return (
-    <div className="app-shell">
+    <div className={`app-shell mobile-tools-mode-${mobileToolsMode}`}>
       {sidebarOpen && <button aria-label="Close menu" className="mobile-scrim" onClick={() => setSidebarOpen(false)} />}
 
       <header
         className={`app-header ${(isHomeWorkspace || isLibraryWorkspace) && !sidebarCollapsed ? 'has-sidebar' : 'without-sidebar'} ${isResizing ? 'is-resizing' : ''}`}
         style={{
-          '--matter-offset': sidebarCollapsed ? '180px' : `${sidebarWidth + 72}px`,
+          '--matter-offset': sidebarCollapsed ? '220px' : `${Math.max(sidebarWidth + 72, 240)}px`,
         } as React.CSSProperties}
       >
-        <button
-          type="button"
-          className="header-brand-btn"
-          onClick={goHome}
-          title="LawVriksh Home"
-        >
-          <span className="header-brand-text">Law<span>Vriksh</span></span>
-        </button>
+        <div className="header-left-group">
+          {(isHomeWorkspace || isLibraryWorkspace) && (
+            <button
+              aria-label={sidebarCollapsed ? 'Expand sidebar (⌘B)' : 'Collapse sidebar (⌘B)'}
+              className={`icon-button header-sidebar-toggle ${sidebarCollapsed ? 'is-collapsed' : ''}`}
+              onClick={toggleSidebar}
+              title={sidebarCollapsed ? 'Expand sidebar (⌘B)' : 'Collapse sidebar (⌘B)'}
+              type="button"
+            >
+              <Icon name={sidebarCollapsed ? 'sidebar-collapsed' : 'sidebar-toggle'} size={18} />
+            </button>
+          )}
 
-        {sidebarCollapsed && isHomeWorkspace && (
-          <span className="header-divider collapsed-divider" style={{ left: '120px' }} />
-        )}
-
-        {isHomeWorkspace || isLibraryWorkspace ? (
           <button
-            aria-label={sidebarCollapsed ? 'Expand sidebar (⌘B)' : 'Collapse sidebar (⌘B)'}
-            className={`icon-button header-sidebar-toggle ${sidebarCollapsed ? 'is-collapsed' : ''}`}
-            onClick={toggleSidebar}
-            style={{
-              left: sidebarCollapsed ? '132px' : `${58 + sidebarWidth - 44}px`,
-              transition: isResizing ? 'none' : 'left 220ms ease, background 0.15s ease, transform 0.15s ease, border-color 0.15s ease',
-            }}
-            title={sidebarCollapsed ? 'Expand sidebar (⌘B)' : 'Collapse sidebar (⌘B)'}
-          >
-            <Icon name={sidebarCollapsed ? 'sidebar-collapsed' : 'sidebar-toggle'} size={18} />
-          </button>
-        ) : (
-          <button
-            aria-label="Return to chat"
-            className="icon-button header-home-button"
+            type="button"
+            className="header-brand-btn"
             onClick={goHome}
-            style={{
-              left: '132px',
-            }}
-            title="Return to chat"
+            title="LawVriksh Home"
           >
-            <Icon name="home" size={18} />
+            <span className="header-brand-emblem" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M12 3v18" />
+                <path d="M5 7h14" />
+                <path d="M5 7l-2.5 6a3 3 0 0 0 5 0L5 7z" />
+                <path d="M19 7l-2.5 6a3 3 0 0 0 5 0L19 7z" />
+                <path d="M8 21h8" />
+              </svg>
+            </span>
+            <span className="header-brand-text">Law<span>Vriksh</span></span>
           </button>
-        )}
+        </div>
 
         <div className="header-matter-center">
           {currentChat && (
@@ -1861,6 +2207,31 @@ export default function App() {
         </div>
 
         <div className="app-header-actions">
+          {mobileToolsMode === 'header-pill' && showMobileMatterTools && (
+            <button
+              aria-expanded={mobileToolsSheetOpen}
+              className={`header-mobile-tools-btn ${!activeFloatingMatter ? 'is-disabled' : ''} ${selectedMobileTool ? 'is-tool-active' : ''}`}
+              onClick={() => setMobileToolsSheetOpen((prev) => !prev)}
+              title={
+                activeFloatingMatter
+                  ? selectedMobileTool
+                    ? `${activeFloatingMatter} • ${selectedMobileTool.label}`
+                    : `${activeFloatingMatter} — Matter tools`
+                  : 'Select a matter to use tools'
+              }
+              type="button"
+            >
+              <span className="header-mobile-tools-badge">{activeFloatingMatter ? floatingMatterInitials : '—'}</span>
+              {selectedMobileTool ? (
+                <span className="header-mobile-tools-selected-icon" aria-label={selectedMobileTool.label}>
+                  <Icon name={selectedMobileTool.icon} size={14} />
+                </span>
+              ) : (
+                <span>Tools</span>
+              )}
+              <Icon name="chevron" size={12} />
+            </button>
+          )}
           {['Overview', 'Chronology', 'Case mapping'].includes(activeTool) && (
             <button
               aria-pressed={showRightChatPanel}
@@ -1881,13 +2252,23 @@ export default function App() {
               onClick={() => setErpModalOpen(true)}
               title={
                 erpConnected
-                  ? `Connected to ${erpUrl}${erpLastSyncedAt ? ` • Last synced ${new Date(erpLastSyncedAt).toLocaleTimeString()}` : ''}`
+                  ? `Connected & Auto-Syncing (${erpUrl})${erpLastSyncedAt ? ` • Last synced ${new Date(erpLastSyncedAt).toLocaleTimeString()}` : ''}`
                   : 'Connect your ERP Portal'
               }
               type="button"
             >
-              <span className={`erp-status-dot ${erpConnected ? 'online' : ''}`} />
-              <span>{erpConnected ? 'ERP Portal • Connected' : 'Connect ERP Portal'}</span>
+              {showErpStatusDot ? (
+                <span className={`erp-status-dot ${erpConnected ? 'online' : ''}`} />
+              ) : (
+                <Icon name="globe" size={16} />
+              )}
+              <span>
+                {erpConnected
+                  ? 'ERP Portal • Auto-Syncing'
+                  : showErpStatusDot
+                    ? 'ERP Portal • Disconnected'
+                    : 'Connect ERP Portal'}
+              </span>
             </button>
           ) : (
             <button
@@ -1932,18 +2313,6 @@ export default function App() {
           </button>
           <button className={activeTool === 'Notes' ? 'active' : ''} data-tooltip="Saved notes" onClick={() => openTool(matterTools[6])}>
             <Icon name="note" />
-          </button>
-          <button
-            className={activeTool === 'ERP Management' ? 'active' : ''}
-            data-tooltip="ERP Management"
-            onClick={() => {
-              setActiveTool('ERP Management')
-              setSidebarOpen(false)
-              setMatterMoreOpen(false)
-            }}
-            type="button"
-          >
-            <Icon name="globe" />
           </button>
           <button
             className={activeTool === 'Case Tracking Hub' ? 'active' : ''}
@@ -2247,64 +2616,121 @@ export default function App() {
         </div>
       </aside>
 
-      <main className={`main-panel ${showRightChatPanel ? 'has-right-chat' : ''}`}>
-        <section className={`workspace ${Boolean(activeTool !== 'Global library' && activeTool !== 'Playbooks' && activeTool !== 'All Matters' && activeTool !== 'ERP Management' && activeTool !== 'Case Tracking Hub' && !dockMinimized) ? `has-dock-gutter has-dock-gutter-${dockPosition}` : ''} ${submittedQuery ? 'has-chat' : ''} ${['Chronology', 'Case mapping', 'Overview', 'All Matters', 'ERP Management', 'Case Tracking Hub', 'Case tracking'].includes(activeTool) ? 'artifact-workspace-shell' : ''} ${isLibraryWorkspace ? 'library-workspace-shell' : ''} ${isMatterDocsWorkspace ? 'matter-docs-workspace-shell' : ''} ${activeTool === 'ERP Management' || activeTool === 'Case Tracking Hub' ? 'erp-mgmt-workspace-shell' : ''} ${isNotesWorkspace ? 'notes-workspace-shell' : ''} ${activeTool === 'All Matters' ? 'all-matters-workspace-shell' : ''} ${activeTool === 'Overview' ? 'overview-workspace-shell' : ''}`}>
-          {activeTool === 'ERP Management' ? (
-            <ErpManagementWorkspace
+      <main className={`main-panel ${showRightChatPanel ? 'has-right-chat' : ''} ${mobileToolsMode === 'top-strip' && showMobileMatterTools && activeFloatingMatter ? 'has-mobile-top-strip' : ''}`}>
+        {mobileToolsMode === 'top-strip' && showMobileMatterTools && activeFloatingMatter && (
+          <nav aria-label="Matter tools strip" className="mobile-top-tools-strip">
+            {mobileMatterToolItems.map((item) => (
+              <button
+                className={`mobile-top-tool-pill ${item.active ? 'active' : ''}`}
+                key={item.id}
+                onClick={item.run}
+                type="button"
+              >
+                <Icon name={item.icon} size={14} />
+                <span>{item.label}</span>
+                {typeof item.badge === 'number' && <b className="mobile-top-tool-badge">{item.badge}</b>}
+              </button>
+            ))}
+          </nav>
+        )}
+        <section className={`workspace ${Boolean(activeTool !== 'Global library' && activeTool !== 'Playbooks' && activeTool !== 'All Matters' && activeTool !== 'Case Tracking Hub' && !dockMinimized) ? `has-dock-gutter has-dock-gutter-${dockPosition}` : ''} ${submittedQuery ? 'has-chat' : ''} ${['Chronology', 'Case mapping', 'Overview', 'All Matters', 'Case Tracking Hub', 'Case tracking'].includes(activeTool) ? 'artifact-workspace-shell' : ''} ${isLibraryWorkspace ? 'library-workspace-shell' : ''} ${isMatterDocsWorkspace ? 'matter-docs-workspace-shell' : ''} ${activeTool === 'Case Tracking Hub' ? 'erp-mgmt-workspace-shell' : ''} ${isNotesWorkspace ? 'notes-workspace-shell' : ''} ${activeTool === 'All Matters' ? 'all-matters-workspace-shell' : ''} ${activeTool === 'Overview' ? 'overview-workspace-shell' : ''}`}>
+          {activeTool === 'Case Tracking Hub' ? (
+            <GlobalCaseTrackingWorkspace
               autoSyncedCases={trackedErpCases}
               causeList={erpCauseList}
               connected={erpConnected}
-              erpUrl={erpUrl}
+              documents={documents}
               importedMattersMap={erpMattersMap}
-              lastSyncedAt={erpLastSyncedAt}
+              matters={matters}
               myCases={erpMyCases}
-              onManualSyncCase={(item) => {
-                setErpCaseUpdates((prev) => [
-                  {
-                    id: `manual-${Date.now()}`,
-                    caseNumber: item.caseNumber,
-                    matterName: item.matterName,
-                    bench: item.bench,
-                    updateType: 'hearing',
-                    title: `Manual ERP Sync: ${item.stage}`,
-                    detail: `Next hearing confirmed: ${item.nextHearingDate} • ${item.court}`,
-                    timestamp: 'Just now',
-                  },
+              onAddTrackedCase={(entry) => setErpCaseUpdates((prev) => [entry, ...prev])}
+              onAddMatterFromCauseList={(entry, partyName) => {
+                const matchedErp = erpMyCases.find(
+                  (c) =>
+                    c.id === `erp-${entry.filNo}` ||
+                    c.caseNumber.replace(/[^A-Z0-9]/gi, '') === entry.caseNumber.replace(/[^A-Z0-9]/gi, ''),
+                )
+                const matterName = matchedErp?.matterName || `${entry.caseNumber} — ${partyName}`
+                const nowIso = new Date().toISOString()
+                setMatters((prev) => (prev.includes(matterName) ? prev : [matterName, ...prev]))
+                setErpMattersMap((prev) => ({
                   ...prev,
-                ])
+                  [matterName]: {
+                    caseNumber: matchedErp?.caseNumber || entry.caseNumber,
+                    matterName,
+                    court: entry.court,
+                    bench: entry.bench,
+                    nextHearingDate: entry.hearingDate,
+                    stage: matchedErp?.stage || entry.stage || 'Motion Hearing',
+                    opposingParty: matchedErp?.opposingParty,
+                    assignedRole: 'Advocate on Record',
+                    sourceUrl: erpUrl,
+                    lastSyncedAt: nowIso,
+                  },
+                }))
+                setTrackedErpCases((prev) => {
+                  const key = matchedErp?.caseNumber || entry.caseNumber
+                  return prev.includes(key) ? prev : [...prev, key]
+                })
+                if (entry.orderDocs && entry.orderDocs.length > 0) {
+                  setDocuments((prev) => {
+                    const seen = new Set(prev.map((d) => `${d.matter}::${d.name}`))
+                    const additions: AppDocument[] = entry.orderDocs!
+                      .filter((d) => !seen.has(`${matterName}::${d.name}`))
+                      .map((d) => ({
+                        name: d.name,
+                        matter: matterName,
+                        category: 'case-record',
+                        tone: 'accent',
+                        detail: d.detail,
+                        size: d.size || 'ERP PDF',
+                        inChronology: true,
+                        sourceUrl: d.sourceUrl,
+                      }))
+                    return [...additions, ...prev]
+                  })
+                }
+                setPendingRemainingDocsImport({
+                  filNo: entry.filNo,
+                  caseNumber: matchedErp?.caseNumber || entry.caseNumber,
+                  matterName,
+                })
               }}
-              onOpenConnectModal={() => setErpModalOpen(true)}
-              onOpenImportModal={() => setErpImportModalOpen(true)}
-              onOpenMatterOverview={(name) => openMatterOverview(name, 'overview', true)}
-              onQuickImportSingleCase={(item) => handleImportErpCases([item])}
-              onToggleAutoSync={(caseNo) =>
+              onToggleTrackCase={(caseNo) =>
                 setTrackedErpCases((prev) =>
                   prev.includes(caseNo) ? prev.filter((c) => c !== caseNo) : [...prev, caseNo],
                 )
               }
-              userId={erpUserId}
-            />
-          ) : activeTool === 'Case Tracking Hub' ? (
-            <GlobalCaseTrackingWorkspace
-              autoSyncedCases={trackedErpCases}
-              connected={erpConnected}
-              importedMattersMap={erpMattersMap}
-              matters={matters}
-              onAddTrackedCase={(entry) => setErpCaseUpdates((prev) => [entry, ...prev])}
-              onOpenErpManagement={() => setActiveTool('ERP Management')}
+              onOpenErpManagement={() => setErpModalOpen(true)}
               onOpenMatterTracking={(name) => {
                 setMatter(name)
                 setExpandedMatter(name)
                 setActiveTool('Case tracking')
               }}
+              onOpenPdf={(doc) => setPreviewPdfDoc(doc)}
               updates={erpCaseUpdates}
             />
           ) : activeTool === 'Case tracking' ? (
             <MatterCaseTrackingView
               erpMeta={erpMattersMap[matter]}
+              filNo={
+                erpMyCases
+                  .find((c) => c.matterName === matter || c.caseNumber === erpMattersMap[matter]?.caseNumber)
+                  ?.id.replace(/^erp-/, '')
+              }
+              isAutoSync={
+                erpMattersMap[matter]
+                  ? trackedErpCases.includes(erpMattersMap[matter].caseNumber)
+                  : false
+              }
               matterName={matter}
-              onOpenErpManagement={() => setActiveTool('ERP Management')}
+              onOpenErpManagement={() => setErpModalOpen(true)}
               onSyncNow={() => setErpModalOpen(true)}
+              onToggleAutoSync={(caseNo) =>
+                setTrackedErpCases((prev) =>
+                  prev.includes(caseNo) ? prev.filter((c) => c !== caseNo) : [...prev, caseNo],
+                )
+              }
               updates={erpCaseUpdates}
             />
           ) : activeTool === 'All Matters' ? (
@@ -2314,8 +2740,51 @@ export default function App() {
                   <h1>All Matters</h1>
                   <p>Comprehensive portfolio overview of {matters.length} active legal matters, litigation proceedings, and arbitration workflows</p>
                 </div>
-                <div className="all-matters-actions">
-                  <button className="btn-sidebar-create" onClick={addMatter} type="button">
+                <div className="all-matters-actions" style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'nowrap' }}>
+                  <button
+                    className="btn-sidebar-create"
+                    onClick={() => {
+                      if (!erpConnected || erpMyCases.length === 0) {
+                        setPendingErpImportAfterLogin(true)
+                        setErpModalOpen(true)
+                      } else {
+                        setErpImportModalOpen(true)
+                      }
+                    }}
+                    style={{
+                      background: '#ffffff',
+                      color: '#a64927',
+                      border: '1px solid #a64927',
+                      borderRadius: '8px',
+                      whiteSpace: 'nowrap',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '7px',
+                      padding: '8px 14px',
+                    }}
+                    title={showErpStatusDot ? (erpConnected ? 'ERP Connected & Auto-Syncing' : 'ERP Disconnected — click to login') : 'Import cases from MPHC ERP'}
+                    type="button"
+                  >
+                    {showErpStatusDot ? (
+                      <span className={`erp-status-dot ${erpConnected ? 'online' : ''}`} />
+                    ) : (
+                      <Icon name="globe" size={14} />
+                    )}
+                    <span>Import from MPHC</span>
+                  </button>
+                  <button
+                    className="btn-sidebar-create"
+                    onClick={addMatter}
+                    style={{
+                      borderRadius: '8px',
+                      whiteSpace: 'nowrap',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '6px',
+                      padding: '8px 14px',
+                    }}
+                    type="button"
+                  >
                     <Icon name="plus" size={14} />
                     <span>New matter</span>
                   </button>
@@ -2345,6 +2814,7 @@ export default function App() {
                 <div className="all-matters-tabs">
                   {[
                     { id: 'All', label: `All (${matters.length})` },
+                    { id: 'ERP Imported', label: `ERP Imported (${Object.keys(erpMattersMap).length})` },
                     { id: 'Litigation', label: 'Litigation' },
                     { id: 'Arbitration', label: 'Arbitration' },
                     { id: 'Corporate & Regulatory', label: 'Corporate & Regulatory' },
@@ -2361,7 +2831,21 @@ export default function App() {
                   ))}
                 </div>
 
-                <div className="all-matters-view-toggle">
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                  <select
+                    aria-label="Sort matters"
+                    className="erp-mgmt-select"
+                    onChange={(e) => setAllMattersSort(e.target.value as any)}
+                    style={{ height: 34, fontSize: 12.5 }}
+                    value={allMattersSort}
+                  >
+                    <option value="modification_latest">Modification: Latest</option>
+                    <option value="created_latest">Created: Latest</option>
+                    <option value="newest">Newest</option>
+                    <option value="oldest">Oldest</option>
+                  </select>
+
+                  <div className="all-matters-view-toggle">
                   <button
                     className={`all-matters-toggle-btn ${allMattersViewMode === 'grid' ? 'active' : ''}`}
                     onClick={() => setAllMattersViewMode('grid')}
@@ -2380,81 +2864,120 @@ export default function App() {
                     <Icon name="library" size={14} />
                     <span>Table</span>
                   </button>
+                  </div>
                 </div>
               </div>
 
-              {allMattersViewMode === 'grid' ? (
+              {(() => {
+                const getMatterYear = (name: string) => {
+                  const erp = erpMattersMap[name]
+                  if (erp?.nextHearingDate && /^\d{4}/.test(erp.nextHearingDate)) {
+                    return erp.nextHearingDate
+                  }
+                  const yr = name.match(/\b(20\d{2})\b/)
+                  return yr ? `${yr[1]}-01-01` : '2025-01-01'
+                }
+                const getMatterModScore = (name: string) => {
+                  const erp = erpMattersMap[name]
+                  const docsCount = documents.filter((d) => d.matter === name).length
+                  if (erp?.lastSyncedAt) return `${erp.lastSyncedAt}-${String(docsCount).padStart(4, '0')}`
+                  return `1970-01-01-${String(docsCount).padStart(4, '0')}`
+                }
+                const visibleAllMatters = matters
+                  .filter((m) => {
+                    const detail = matterDetails[m]
+                    const erpMeta = erpMattersMap[m]
+                    const q = allMattersSearch.toLowerCase()
+                    const matchesSearch =
+                      !q ||
+                      m.toLowerCase().includes(q) ||
+                      (erpMeta &&
+                        (erpMeta.caseNumber.toLowerCase().includes(q) ||
+                          erpMeta.court.toLowerCase().includes(q))) ||
+                      (detail &&
+                        (detail.court.toLowerCase().includes(q) ||
+                          detail.advocate.toLowerCase().includes(q) ||
+                          detail.formalTitle.toLowerCase().includes(q) ||
+                          detail.latestDevelopment.title.toLowerCase().includes(q)))
+                    const matchesCategory =
+                      allMattersCategoryTab === 'All' ||
+                      (allMattersCategoryTab === 'ERP Imported' && Boolean(erpMeta)) ||
+                      (detail && detail.category === allMattersCategoryTab) ||
+                      (allMattersCategoryTab === 'Litigation' && Boolean(erpMeta))
+                    return matchesSearch && matchesCategory
+                  })
+                  .sort((a, b) => {
+                    if (allMattersSort === 'modification_latest') {
+                      return getMatterModScore(b).localeCompare(getMatterModScore(a))
+                    }
+                    if (allMattersSort === 'created_latest') {
+                      return matters.indexOf(a) - matters.indexOf(b)
+                    }
+                    if (allMattersSort === 'newest') {
+                      return getMatterYear(b).localeCompare(getMatterYear(a))
+                    }
+                    return getMatterYear(a).localeCompare(getMatterYear(b))
+                  })
+
+                return allMattersViewMode === 'grid' ? (
                 <div className="all-matters-grid">
-                  {matters
-                    .filter((m) => {
+                  {visibleAllMatters.map((m) => {
                       const detail = matterDetails[m]
-                      const query = allMattersSearch.toLowerCase()
-                      const matchesSearch = !query ||
-                        m.toLowerCase().includes(query) ||
-                        (detail && (
-                          detail.court.toLowerCase().includes(query) ||
-                          detail.advocate.toLowerCase().includes(query) ||
-                          detail.formalTitle.toLowerCase().includes(query) ||
-                          detail.latestDevelopment.title.toLowerCase().includes(query)
-                        ))
-                      const matchesCategory = allMattersCategoryTab === 'All' ||
-                        (detail && detail.category === allMattersCategoryTab)
-                      return matchesSearch && matchesCategory
-                    })
-                    .map((m) => {
-                      const detail = matterDetails[m]
+                      const erpMeta = erpMattersMap[m]
+                      const isAutoSync = erpMeta ? trackedErpCases.includes(erpMeta.caseNumber) : false
                       const docCount = documents.filter((d) => d.matter === m).length
                       const chatCount = chats.filter((c) => c.matter === m).length
                       const statusClass = detail?.status?.toLowerCase().replace(/\s+/g, '-') || 'pending'
+                      const displayTitle = erpMeta && m.includes('—') ? m.split('—').slice(1).join('—').trim() : m
                       return (
-                        <div className="all-matters-card" key={m} onClick={() => openMatterOverview(m)}>
+                        <div className="all-matters-card" key={m} onClick={() => openMatterOverview(m, 'overview')}>
                           <div className="all-matters-card-header">
                             <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                               <span className="matter-avatar" style={{ width: 28, height: 28 }}>
                                 <Icon name={matterIcons[m] || 'folder'} size={15} />
                               </span>
-                              <span className="overview-type-badge">{detail?.category || 'Litigation'}</span>
+                              <span className="overview-type-badge">{erpMeta ? erpMeta.stage : detail?.category || 'Litigation'}</span>
                             </div>
                             <span className={`overview-status-pill ${statusClass}`}>
                               <span className="status-dot" />
-                              {detail?.status || 'Pending'}
+                              {erpMeta ? erpMeta.caseNumber : detail?.status || 'Pending'}
                             </span>
                           </div>
 
                           <div className="all-matters-card-body">
-                            <h3 title={m}>{m}</h3>
-                            <p className="matter-court" title={detail?.court}>{detail?.court || 'Commercial Court / High Court'}</p>
+                            <h3 title={m}>{displayTitle}</h3>
+                            <p className="matter-court" title={detail?.court || erpMeta?.court}>
+                              {detail?.court || (erpMeta ? `${erpMeta.court}${erpMeta.bench ? ` • ${erpMeta.bench}` : ''}` : 'Commercial Court / High Court')}
+                            </p>
                           </div>
 
-                          <div className="all-matters-card-metrics">
+                          <div className="all-matters-card-metrics" style={{ gridTemplateColumns: '1fr 1fr' }}>
                             <div className="metric-col">
                               <span className="metric-label">Documents</span>
                               <span className="metric-val">{docCount}</span>
                             </div>
                             <div className="metric-col">
-                              <span className="metric-label">Chats</span>
-                              <span className="metric-val">{chatCount}</span>
-                            </div>
-                            <div className="metric-col">
-                              <span className="metric-label">Unresolved facts</span>
-                              <span className="metric-val">{detail?.metrics?.unresolvedFacts || 120}</span>
+                              <span className="metric-label">{erpMeta ? 'Case Tracker' : 'Chats'}</span>
+                              <span className="metric-val" style={{ fontSize: erpMeta ? 12 : undefined }}>
+                                {erpMeta ? (isAutoSync ? 'Tracked' : 'Not tracked') : chatCount}
+                              </span>
                             </div>
                           </div>
 
                           <div className="all-matters-card-footer">
                             <div className="footer-hearing">
                               <Icon name="clock" size={13} />
-                              <span>{detail?.nextHearing?.date || 'Not scheduled'}</span>
+                              <span>{detail?.nextHearing?.date || erpMeta?.nextHearingDate || 'Not scheduled'}</span>
                             </div>
                             <button
                               className="btn-open-overview"
                               onClick={(e) => {
                                 e.stopPropagation()
-                                openMatterOverview(m)
+                                openMatterOverview(m, 'overview')
                               }}
                               type="button"
                             >
-                              <span>Overview</span>
+                              <span>Open Matter</span>
                               <Icon name="arrow" size={13} />
                             </button>
                           </div>
@@ -2472,23 +2995,10 @@ export default function App() {
                     <div>Next Hearing</div>
                     <div style={{ textAlign: 'right' }}>Actions</div>
                   </div>
-                  {matters
-                    .filter((m) => {
+                  {visibleAllMatters.map((m) => {
                       const detail = matterDetails[m]
-                      const query = allMattersSearch.toLowerCase()
-                      const matchesSearch = !query ||
-                        m.toLowerCase().includes(query) ||
-                        (detail && (
-                          detail.court.toLowerCase().includes(query) ||
-                          detail.advocate.toLowerCase().includes(query) ||
-                          detail.formalTitle.toLowerCase().includes(query)
-                        ))
-                      const matchesCategory = allMattersCategoryTab === 'All' ||
-                        (detail && detail.category === allMattersCategoryTab)
-                      return matchesSearch && matchesCategory
-                    })
-                    .map((m) => {
-                      const detail = matterDetails[m]
+                      const erpMeta = erpMattersMap[m]
+                      const isAutoSync = erpMeta ? trackedErpCases.includes(erpMeta.caseNumber) : false
                       const statusClass = detail?.status?.toLowerCase().replace(/\s+/g, '-') || 'pending'
                       return (
                         <div
@@ -2503,16 +3013,37 @@ export default function App() {
                               <strong style={{ color: '#1a1714', fontSize: '13px' }}>{m}</strong>
                             </div>
                           </div>
-                          <div style={{ color: '#686156', fontSize: '12px' }}>{detail?.court}</div>
+                          <div style={{ color: '#686156', fontSize: '12px' }}>
+                            {detail?.court || (erpMeta ? `${erpMeta.court}${erpMeta.bench ? ` • ${erpMeta.bench}` : ''}` : 'Commercial Court / High Court')}
+                          </div>
                           <div><span className="overview-type-badge">{detail?.category || 'Litigation'}</span></div>
                           <div>
                             <span className={`overview-status-pill ${statusClass}`}>
                               <span className="status-dot" />
-                              {detail?.status || 'Pending'}
+                              {erpMeta ? erpMeta.caseNumber : detail?.status || 'Pending'}
                             </span>
                           </div>
-                          <div style={{ color: '#686156', fontSize: '12px' }}>{detail?.nextHearing?.date || 'Not scheduled'}</div>
+                          <div style={{ color: '#686156', fontSize: '12px' }}>
+                            {detail?.nextHearing?.date || erpMeta?.nextHearingDate || 'Not scheduled'}
+                          </div>
                           <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '6px' }}>
+                            {erpMeta && (
+                              <button
+                                className={`erp-mini-btn ${isAutoSync ? 'is-active' : ''}`}
+                                onClick={(e) => {
+                                  e.stopPropagation()
+                                  setTrackedErpCases((prev) =>
+                                    prev.includes(erpMeta.caseNumber)
+                                      ? prev.filter((c) => c !== erpMeta.caseNumber)
+                                      : [...prev, erpMeta.caseNumber],
+                                  )
+                                }}
+                                title="Toggle Automatically Sync / Manually Sync"
+                                type="button"
+                              >
+                                {isAutoSync ? 'Automatically Sync' : 'Manually Sync'}
+                              </button>
+                            )}
                             <button
                               className="btn-overview-action"
                               onClick={(e) => {
@@ -2542,7 +3073,7 @@ export default function App() {
                       )
                     })}
                 </div>
-              )}
+              )})()}
             </div>
           ) : activeTool === 'Overview' ? (
             <div className="matter-hub-workspace">
@@ -2620,13 +3151,29 @@ export default function App() {
                     <span><strong>Stage:</strong> {erpMattersMap[matter].stage}</span>
                     <span><strong>Next Hearing:</strong> {erpMattersMap[matter].nextHearingDate}</span>
                   </div>
-                  <button
-                    className="text-[11px] font-semibold text-[#a64927] hover:underline"
-                    onClick={() => setErpModalOpen(true)}
-                    type="button"
-                  >
-                    Re-sync ERP
-                  </button>
+                  <div className="flex items-center gap-2">
+                    <button
+                      className={`erp-mini-btn ${trackedErpCases.includes(erpMattersMap[matter].caseNumber) ? 'is-active' : ''}`}
+                      onClick={() =>
+                        setTrackedErpCases((prev) => {
+                          const cNo = erpMattersMap[matter].caseNumber
+                          return prev.includes(cNo) ? prev.filter((c) => c !== cNo) : [...prev, cNo]
+                        })
+                      }
+                      type="button"
+                    >
+                      {trackedErpCases.includes(erpMattersMap[matter].caseNumber)
+                        ? 'Automatically Sync'
+                        : 'Manually Sync'}
+                    </button>
+                    <button
+                      className="text-[11px] font-semibold text-[#a64927] hover:underline"
+                      onClick={() => setErpModalOpen(true)}
+                      type="button"
+                    >
+                      Re-sync ERP
+                    </button>
+                  </div>
                 </div>
               )}
 
@@ -2846,11 +3393,27 @@ export default function App() {
                             <div className="all-matters-table-row" key={doc.name} style={{ gridTemplateColumns: '2fr 1fr 1fr 1fr' }}>
                               <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                                 <Icon name="file" size={14} />
-                                <strong>{doc.name}</strong>
+                                <button
+                                  className="text-left font-semibold hover:underline"
+                                  onClick={() => setPreviewPdfDoc(doc)}
+                                  style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', color: 'inherit' }}
+                                  type="button"
+                                >
+                                  {doc.name}
+                                </button>
                               </div>
                               <div><span className="overview-type-badge">{doc.category}</span></div>
                               <div style={{ color: '#666' }}>{doc.size}</div>
-                              <div style={{ color: '#666' }}>{doc.detail}</div>
+                              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', color: '#666' }}>
+                                <span>{doc.detail}</span>
+                                <button
+                                  className="matter-docs-facts-btn"
+                                  onClick={() => setPreviewPdfDoc(doc)}
+                                  type="button"
+                                >
+                                  Open PDF
+                                </button>
+                              </div>
                             </div>
                           ))}
                         </div>
@@ -2876,6 +3439,39 @@ export default function App() {
                                 <span className="status-dot" />
                                 {currentMatterDetail.status}
                               </span>
+                              {erpMattersMap[matter] && (
+                                <button
+                                  className="overview-type-badge"
+                                  onClick={() => {
+                                    const caseNo = erpMattersMap[matter].caseNumber
+                                    setTrackedErpCases((prev) =>
+                                      prev.includes(caseNo)
+                                        ? prev.filter((c) => c !== caseNo)
+                                        : [...prev, caseNo],
+                                    )
+                                  }}
+                                  style={{
+                                    cursor: 'pointer',
+                                    borderColor: trackedErpCases.includes(erpMattersMap[matter].caseNumber)
+                                      ? '#166534'
+                                      : '#a64927',
+                                    color: trackedErpCases.includes(erpMattersMap[matter].caseNumber)
+                                      ? '#166534'
+                                      : '#a64927',
+                                    background: trackedErpCases.includes(erpMattersMap[matter].caseNumber)
+                                      ? '#dcfce7'
+                                      : '#fbf4ef',
+                                  }}
+                                  type="button"
+                                >
+                                  <Icon name="clock" size={12} />
+                                  <span style={{ marginLeft: '4px' }}>
+                                    {trackedErpCases.includes(erpMattersMap[matter].caseNumber)
+                                      ? 'Tracked in Case Tracker ✓'
+                                      : '+ Track in Case Tracker'}
+                                  </span>
+                                </button>
+                              )}
                             </div>
                           </div>
                         </div>
@@ -3153,25 +3749,55 @@ export default function App() {
             </div>
           ) : isMatterDocsWorkspace ? (
             (() => {
+              const classifyDocSection = (doc: AppDocument): string => {
+                const hay = `${doc.name} ${doc.detail} ${doc.category}`.toLowerCase()
+                if (/judgment|final[\s_]*order/.test(hay)) return 'Judgments'
+                if (/order[\s_]*sheet|_os_|order pdf/.test(hay)) return 'Order Sheets'
+                if (/paper-book \(adv\)|_adv_|petition|affidavit|agreement|plaint|written statement|main/.test(hay)) {
+                  return 'Pleadings (Adv)'
+                }
+                if (/office \/ board \(b\)|_b_|checker|memorandum|compsheet|notesheet|lower court|reference/.test(hay)) {
+                  return 'Registry / Notices'
+                }
+                if (!hay.includes('erp.mphc.gov.in')) return 'Private Uploads'
+                return 'Pleadings (Adv)'
+              }
+
               const matchesDocSection = (doc: AppDocument, sec: string) => {
                 if (sec === 'All') return true
-                const hay = `${doc.name} ${doc.detail} ${doc.category}`.toLowerCase()
-                if (sec === 'Order Sheet') return /order[\s_]*sheet|order/.test(hay)
-                if (sec === 'Main Document') return /case document|master|petition|agreement|plaint|written statement|main/.test(hay)
-                if (sec === 'Order PDF') return /order/.test(hay) && /\.pdf/.test(doc.name.toLowerCase())
-                if (sec === 'SOP') return /\bsop\b|checklist|compliance/.test(hay)
-                return hay.includes(sec.toLowerCase())
+                return classifyDocSection(doc) === sec
+              }
+
+              const extractDocDate = (doc: AppDocument): string => {
+                const m = `${doc.detail} ${doc.name}`.match(/\b(\d{4}-\d{2}-\d{2})\b/)
+                return m ? m[1] : ''
               }
 
               const baseMatterDocs = documents.filter((d) =>
                 matter === 'No matter — general query' ? true : d.matter === matter,
               )
 
-              const filteredMatterDocs = baseMatterDocs.filter((d) => {
-                const q = matterDocsSearch.trim().toLowerCase()
-                const matchesSearch = !q || d.name.toLowerCase().includes(q) || d.detail.toLowerCase().includes(q)
-                return matchesSearch && matchesDocSection(d, matterDocSection)
-              })
+              const sectionOrder = ['Order Sheets', 'Judgments', 'Pleadings (Adv)', 'Registry / Notices', 'Private Uploads']
+
+              const filteredMatterDocs = baseMatterDocs
+                .filter((d) => {
+                  const q = matterDocsSearch.trim().toLowerCase()
+                  const matchesSearch = !q || d.name.toLowerCase().includes(q) || d.detail.toLowerCase().includes(q)
+                  return matchesSearch && matchesDocSection(d, matterDocSection)
+                })
+                .sort((a, b) => {
+                  if (matterDocSection === 'All') {
+                    const sa = sectionOrder.indexOf(classifyDocSection(a))
+                    const sb = sectionOrder.indexOf(classifyDocSection(b))
+                    if (sa !== sb) return sa - sb
+                  }
+                  const da = extractDocDate(a)
+                  const db = extractDocDate(b)
+                  if (da && db && da !== db) {
+                    return docSortOrder === 'newest' ? db.localeCompare(da) : da.localeCompare(db)
+                  }
+                  return 0
+                })
               const allSelected =
                 filteredMatterDocs.length > 0 &&
                 filteredMatterDocs.every((d) => selectedMatterDocs.includes(d.name))
@@ -3277,7 +3903,7 @@ export default function App() {
 
                   {/* Horizontal Document Type Sections + Custom Keyword Sections */}
                   <div className="matter-docs-sections-bar">
-                    {['All', 'Order Sheet', 'Main Document', 'Order PDF', 'SOP', ...customDocSections].map((sec) => {
+                    {['All', 'Order Sheets', 'Judgments', 'Pleadings (Adv)', 'Registry / Notices', 'Private Uploads', ...customDocSections].map((sec) => {
                       const isCustom = customDocSections.includes(sec)
                       const count = baseMatterDocs.filter((d) => matchesDocSection(d, sec)).length
                       return (
@@ -3309,52 +3935,14 @@ export default function App() {
                       )
                     })}
 
-                    {addingDocSection ? (
-                      <form
-                        className="matter-docs-section-add-form"
-                        onSubmit={(e) => {
-                          e.preventDefault()
-                          const kw = newDocSectionInput.trim()
-                          if (!kw) {
-                            setAddingDocSection(false)
-                            return
-                          }
-                          if (!['All', 'Order Sheet', 'Main Document', 'Order PDF', 'SOP', ...customDocSections].includes(kw)) {
-                            setCustomDocSections((prev) => [...prev, kw])
-                          }
-                          setMatterDocSection(kw)
-                          setNewDocSectionInput('')
-                          setAddingDocSection(false)
-                        }}
-                      >
-                        <input
-                          autoFocus
-                          onChange={(e) => setNewDocSectionInput(e.target.value)}
-                          placeholder="Keyword (e.g. LS, Notice)..."
-                          type="text"
-                          value={newDocSectionInput}
-                        />
-                        <button type="submit">Add</button>
-                        <button
-                          onClick={() => {
-                            setAddingDocSection(false)
-                            setNewDocSectionInput('')
-                          }}
-                          type="button"
-                        >
-                          ✕
-                        </button>
-                      </form>
-                    ) : (
-                      <button
-                        className="matter-docs-section-add-btn"
-                        onClick={() => setAddingDocSection(true)}
-                        type="button"
-                      >
-                        <Icon name="plus" size={12} />
-                        <span>Add section</span>
-                      </button>
-                    )}
+                    <button
+                      className="matter-docs-section-add-btn"
+                      onClick={() => setDocSortOrder((prev) => (prev === 'newest' ? 'oldest' : 'newest'))}
+                      title="Sort documents Newest or Oldest"
+                      type="button"
+                    >
+                      <span>{docSortOrder === 'newest' ? '↓ Newest' : '↑ Oldest'}</span>
+                    </button>
                   </div>
 
                   {matterDocsViewMode === 'list' ? (
@@ -3409,6 +3997,16 @@ export default function App() {
                               <span className="matter-docs-ready-pill">Ready</span>
                             </span>
                             <div className="matter-docs-action-cell">
+                              <button
+                                className="matter-docs-facts-btn"
+                                onClick={() => {
+                                  setPreviewSection(matterDocSection)
+                                  setPreviewPdfDoc(doc)
+                                }}
+                                type="button"
+                              >
+                                Open PDF
+                              </button>
                               <button
                                 className="matter-docs-facts-btn"
                                 onClick={() => {
@@ -3473,7 +4071,17 @@ export default function App() {
                               <small>{doc.matter}</small>
                               <small>{doc.size || '2.4 MB'} • 27 Nov 2026</small>
                             </div>
-                            <div className="matter-docs-grid-card-footer">
+                            <div className="matter-docs-grid-card-footer" style={{ display: 'flex', gap: '6px' }}>
+                              <button
+                                className="matter-docs-facts-btn"
+                                onClick={() => {
+                                  setPreviewSection(matterDocSection)
+                                  setPreviewPdfDoc(doc)
+                                }}
+                                type="button"
+                              >
+                                Open PDF
+                              </button>
                               <button
                                 className="matter-docs-facts-btn"
                                 onClick={() => {
@@ -3762,6 +4370,9 @@ export default function App() {
                           )}
                         </span>
                         <span className="document-action">
+                          <button onClick={() => setPreviewPdfDoc(document)} type="button">
+                            Open PDF
+                          </button>
                           <button onClick={() => { setAttachedFile(document.name); setActiveTool('Ask LawVriksh'); setQuery(`Review ${document.name}`) }}>
                             {isProcessing ? 'View status' : 'Ask about file'}
                           </button>
@@ -4293,7 +4904,7 @@ export default function App() {
 
                           <aside
                             aria-label="Quick matter tools dock"
-                            className={`floating-tools-dock-container pos-${dockPosition} ${drawerOpen ? 'drawer-is-open' : ''} ${isDraggingDock ? 'is-dragging-free' : ''} ${dockBallPhase !== 'open' ? 'is-dock-ball' : ''} ${!activeFloatingMatter ? 'is-dock-disabled' : ''}`}
+                            className={`floating-tools-dock-container pos-${dockPosition} ${dockMinimized ? 'is-minimized' : ''} ${drawerOpen ? 'drawer-is-open' : ''} ${isDraggingDock ? 'is-dragging-free' : ''} ${dockBallPhase !== 'open' ? 'is-dock-ball' : ''} ${!activeFloatingMatter ? 'is-dock-disabled' : ''}`}
                             style={
                               isDraggingDock && dockDragPos
                                 ? ({
@@ -4313,6 +4924,15 @@ export default function App() {
                                   } as React.CSSProperties)
                             }
                           >
+                            <button
+                              aria-label={dockMinimized ? 'Show matter tools dock' : 'Tuck matter tools dock'}
+                              className="dock-collapse-trigger"
+                              onClick={() => setDockMinimized((prev) => !prev)}
+                              title={dockMinimized ? 'Show tools dock' : 'Tuck tools dock to edge'}
+                              type="button"
+                            >
+                              <Icon name="chevron" size={12} />
+                            </button>
                             <div
                               className="floating-tools-island"
                               onPointerDown={(e) => handleDockPointerDown(e, false)}
@@ -5075,10 +5695,18 @@ export default function App() {
       />
 
       <ErpImportModal
+        autoSyncedCases={trackedErpCases}
         cases={erpMyCases}
+        connected={erpConnected}
+        erpUrl={erpUrl}
         importedMatterNames={Object.keys(erpMattersMap)}
         onClose={() => setErpImportModalOpen(false)}
         onImportCases={handleImportErpCases}
+        onToggleAutoSync={(caseNo) =>
+          setTrackedErpCases((prev) =>
+            prev.includes(caseNo) ? prev.filter((c) => c !== caseNo) : [...prev, caseNo],
+          )
+        }
         open={erpImportModalOpen}
       />
 
@@ -5111,6 +5739,389 @@ export default function App() {
         open={erpTimeModalOpen}
         recentEntries={erpTimeEntries}
       />
+
+      {pendingRemainingDocsImport && (
+        <div
+          aria-modal="true"
+          className="fixed inset-0 z-[248] flex items-center justify-center bg-[#1a1917]/50 p-4 backdrop-blur-[2px]"
+          onClick={() => setPendingRemainingDocsImport(null)}
+          role="dialog"
+        >
+          <div
+            className="w-full max-w-[440px] rounded-2xl border border-[#ddd7cd] bg-[#fbf8f2] p-6 text-[#1a1917] shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h3 className="text-base font-bold text-[#1a1714]">
+              Matter Created · Import Remaining Documents?
+            </h3>
+            <p className="mt-2 text-xs leading-relaxed text-[#5a5348]">
+              <strong>{pendingRemainingDocsImport.matterName}</strong> has been created and its latest court
+              updates &amp; Order Sheets are attached. Do you want to fetch all remaining documents (Advocate
+              Paper-Book, Registry/Notices, and historical Order Sheets) from the ERP?
+            </p>
+            <div className="mt-5 flex justify-end gap-2">
+              <button
+                className="rounded-lg border border-[#d6cfc4] bg-white px-3.5 py-2 text-xs font-medium text-[#1a1714] hover:bg-[#f4efe6]"
+                onClick={() => setPendingRemainingDocsImport(null)}
+                type="button"
+              >
+                Not Now
+              </button>
+              <button
+                className="rounded-lg bg-[#a64927] px-4 py-2 text-xs font-semibold text-white hover:opacity-90"
+                onClick={() => {
+                  const target = pendingRemainingDocsImport
+                  setPendingRemainingDocsImport(null)
+                  handleImportErpCases([
+                    {
+                      id: `erp-${target.filNo}`,
+                      caseNumber: target.caseNumber,
+                      matterName: target.matterName,
+                      court: 'High Court of Madhya Pradesh',
+                      bench: 'MP High Court',
+                      nextHearingDate: 'Awaiting date',
+                      stage: 'Motion Hearing (M)',
+                      sourceUrl: erpUrl,
+                      lastSyncedAt: new Date().toISOString(),
+                      documents: [],
+                    },
+                  ])
+                }}
+                type="button"
+              >
+                Yes, Import All Documents
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {previewPdfDoc && (() => {
+        const getDocSec = (d: AppDocument): string => {
+          const hay = `${d.name} ${d.detail} ${d.category}`.toLowerCase()
+          if (/judgment|final[\s_]*order/.test(hay)) return 'Judgments'
+          if (/order[\s_]*sheet|_os_|order pdf/.test(hay)) return 'Order Sheets'
+          if (/paper-book \(adv\)|_adv_|petition|affidavit|agreement|plaint|written statement|main/.test(hay)) {
+            return 'Pleadings (Adv)'
+          }
+          if (/office \/ board \(b\)|_b_|checker|memorandum|compsheet|notesheet|lower court|reference/.test(hay)) {
+            return 'Registry / Notices'
+          }
+          if (!hay.includes('erp.mphc.gov.in')) return 'Private Uploads'
+          return 'Pleadings (Adv)'
+        }
+        const getDocDate = (d: AppDocument): string => {
+          const m = `${d.detail} ${d.name}`.match(/\b(\d{4}-\d{2}-\d{2})\b/)
+          return m ? m[1] : ''
+        }
+        const secOrder = ['Order Sheets', 'Judgments', 'Pleadings (Adv)', 'Registry / Notices', 'Private Uploads']
+        const allMatterDocs = documents.filter((d) => d.matter === previewPdfDoc.matter)
+        const activeSections = ['All', ...secOrder.filter((s) => allMatterDocs.some((d) => getDocSec(d) === s))]
+        const effectiveSection = activeSections.includes(previewSection) ? previewSection : 'All'
+
+        const siblingDocs = allMatterDocs
+          .filter((d) => effectiveSection === 'All' || getDocSec(d) === effectiveSection)
+          .sort((a, b) => {
+            if (effectiveSection === 'All') {
+              const sa = secOrder.indexOf(getDocSec(a))
+              const sb = secOrder.indexOf(getDocSec(b))
+              if (sa !== sb) return sa - sb
+            }
+            const da = getDocDate(a)
+            const db = getDocDate(b)
+            if (da && db && da !== db) {
+              return docSortOrder === 'newest' ? db.localeCompare(da) : da.localeCompare(db)
+            }
+            return 0
+          })
+
+        const currentIdx = siblingDocs.findIndex((d) => d.name === previewPdfDoc.name)
+        const prevDoc = currentIdx > 0 ? siblingDocs[currentIdx - 1] : null
+        const nextDoc = currentIdx >= 0 && currentIdx < siblingDocs.length - 1 ? siblingDocs[currentIdx + 1] : null
+        return (
+          <div
+            aria-modal="true"
+            className="fixed inset-0 z-[250] flex items-end justify-center bg-[#1a1917]/60 p-0 backdrop-blur-[2px] sm:items-center sm:p-4"
+            onClick={() => setPreviewPdfDoc(null)}
+            role="dialog"
+          >
+            <div
+              className="flex h-[94dvh] w-full max-w-[1180px] flex-col overflow-hidden rounded-t-2xl border border-[#ddd7cd] bg-[#fbf8f2] text-[#1a1917] shadow-2xl sm:h-[90vh] sm:rounded-2xl"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#e4dfd5] px-4 py-2.5 sm:px-5 sm:py-3">
+                <div className="min-w-0 flex-1">
+                  <h3 className="truncate text-xs font-semibold text-[#1a1714] sm:text-sm">{previewPdfDoc.name}</h3>
+                  <p className="truncate text-[11px] text-[#6f685d] sm:text-xs">
+                    {previewPdfDoc.matter} • {previewPdfDoc.detail}
+                  </p>
+                </div>
+                <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+                  {siblingDocs.length > 1 && (
+                    <>
+                      <button
+                        className="rounded-lg border border-[#d6cfc4] bg-white px-2.5 py-1.5 text-xs font-medium text-[#1a1714] hover:bg-[#f4efe6] disabled:opacity-40"
+                        disabled={!prevDoc}
+                        onClick={() => prevDoc && setPreviewPdfDoc(prevDoc)}
+                        type="button"
+                      >
+                        ← Prev
+                      </button>
+                      <button
+                        className="rounded-lg border border-[#d6cfc4] bg-white px-2.5 py-1.5 text-xs font-medium text-[#1a1714] hover:bg-[#f4efe6] disabled:opacity-40"
+                        disabled={!nextDoc}
+                        onClick={() => nextDoc && setPreviewPdfDoc(nextDoc)}
+                        type="button"
+                      >
+                        Next →
+                      </button>
+                    </>
+                  )}
+                  {previewPdfDoc.sourceUrl && (
+                    <a
+                      className="hidden rounded-lg border border-[#d6cfc4] bg-white px-3 py-1.5 text-xs font-medium text-[#1a1714] hover:bg-[#f4efe6] sm:inline-block"
+                      href={previewPdfDoc.sourceUrl}
+                      rel="noreferrer"
+                      target="_blank"
+                    >
+                      Open in new tab
+                    </a>
+                  )}
+                  <button
+                    className="rounded-lg border border-[#d6cfc4] bg-white px-3 py-1.5 text-xs font-medium text-[#1a1714] hover:bg-[#f4efe6]"
+                    onClick={() => setPreviewPdfDoc(null)}
+                    type="button"
+                  >
+                    Close
+                  </button>
+                </div>
+              </div>
+              <div className="flex flex-1 flex-col overflow-hidden md:flex-row">
+                {allMatterDocs.length > 1 && (
+                  <aside className="flex max-h-[160px] w-full shrink-0 flex-col border-b border-[#e4dfd5] bg-white md:max-h-none md:w-[285px] md:border-b-0 md:border-r">
+                    <div className="border-b border-[#eee9df] p-2.5">
+                      <div className="mb-2 flex items-center justify-between px-1">
+                        <span className="text-[10px] font-bold uppercase tracking-wider text-[#8c867c]">
+                          Matter Index ({siblingDocs.length})
+                        </span>
+                        <button
+                          className="rounded border border-[#d6cfc4] px-2 py-0.5 text-[10px] font-semibold text-[#1a1714] hover:bg-[#f4efe6]"
+                          onClick={() => setDocSortOrder((prev) => (prev === 'newest' ? 'oldest' : 'newest'))}
+                          type="button"
+                        >
+                          {docSortOrder === 'newest' ? '↓ Newest' : '↑ Oldest'}
+                        </button>
+                      </div>
+                      <div className="flex flex-wrap gap-1">
+                        {activeSections.map((sec) => (
+                          <button
+                            className={`rounded-full px-2 py-0.5 text-[10px] font-semibold transition ${
+                              effectiveSection === sec
+                                ? 'bg-[#a64927] text-white'
+                                : 'bg-[#f4efe6] text-[#5a5348] hover:bg-[#ebe4d8]'
+                            }`}
+                            key={sec}
+                            onClick={() => {
+                              setPreviewSection(sec)
+                              const firstInSec = allMatterDocs.find((d) => sec === 'All' || getDocSec(d) === sec)
+                              if (firstInSec && sec !== 'All' && getDocSec(previewPdfDoc as AppDocument) !== sec) {
+                                setPreviewPdfDoc(firstInSec)
+                              }
+                            }}
+                            type="button"
+                          >
+                            {sec}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                    <div className="flex-1 overflow-y-auto p-2 space-y-1">
+                      {siblingDocs.map((d, idx) => {
+                        const active = d.name === previewPdfDoc.name
+                        const secName = getDocSec(d)
+                        const prevSecName = idx > 0 ? getDocSec(siblingDocs[idx - 1]) : null
+                        const showGroupHeader = effectiveSection === 'All' && secName !== prevSecName
+                        return (
+                          <div key={`${d.matter}-${d.name}-${idx}`}>
+                            {showGroupHeader && (
+                              <div className="px-2 pt-2 pb-1 text-[10px] font-bold uppercase tracking-wider text-[#a64927]">
+                                {secName}
+                              </div>
+                            )}
+                            <button
+                              className={`w-full rounded-lg px-2.5 py-2 text-left text-xs transition ${
+                                active
+                                  ? 'bg-[#fbf4ef] font-semibold text-[#a64927] ring-1 ring-[#a64927]/30'
+                                  : 'text-[#1a1714] hover:bg-[#f8f5ef]'
+                              }`}
+                              onClick={() => setPreviewPdfDoc(d)}
+                              type="button"
+                            >
+                              <div className="truncate">
+                                <span className="mr-1.5 text-[10px] text-[#8c867c]">{idx + 1}.</span>
+                                {d.name}
+                              </div>
+                              <div className="mt-0.5 truncate text-[10px] text-[#6f685d]">
+                                {d.detail.replace('Synced from erp.mphc.gov.in • ', '')}
+                              </div>
+                            </button>
+                          </div>
+                        )
+                      })}
+                    </div>
+                  </aside>
+                )}
+                <div className="flex-1 bg-[#ede8df]">
+                  {previewPdfDoc.sourceUrl ? (
+                    <iframe
+                      className="h-full w-full border-0 bg-white"
+                      key={previewPdfDoc.sourceUrl}
+                      src={previewPdfDoc.sourceUrl}
+                      title={previewPdfDoc.name}
+                    />
+                  ) : (
+                    <div className="flex h-full flex-col items-center justify-center p-8 text-center">
+                      <p className="text-sm font-semibold text-[#1a1714]">No live PDF attached to this sample record</p>
+                      <p className="mt-1 max-w-md text-xs text-[#6f685d]">
+                        Import a real matter from MP High Court ERP to preview downloaded order-sheet PDFs directly in this pop-up.
+                      </p>
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+          </div>
+        )
+      })()}
+
+      {/* Mobile Bottom Navigation Bar (<= 820px) */}
+      {mobileToolsMode === 'fab-sheet' && showMobileMatterTools && (
+        <button
+          aria-expanded={mobileToolsSheetOpen}
+          aria-label="Open matter tools"
+          className={`mobile-tools-fab ${!activeFloatingMatter ? 'is-disabled' : ''} ${mobileToolsSheetOpen ? 'is-open' : ''}`}
+          onClick={() => setMobileToolsSheetOpen((prev) => !prev)}
+          title={activeFloatingMatter ? `${activeFloatingMatter} — Matter tools` : 'Select a matter first'}
+          type="button"
+        >
+          <span className="mobile-tools-fab-initials">{activeFloatingMatter ? floatingMatterInitials : <Icon name="spark" size={17} />}</span>
+          <span className="mobile-tools-fab-dot" aria-hidden="true">
+            <Icon name="spark" size={9} />
+          </span>
+        </button>
+      )}
+
+      {(mobileToolsMode === 'fab-sheet' || mobileToolsMode === 'header-pill') && mobileToolsSheetOpen && (
+        <>
+          <div className="mobile-tools-sheet-backdrop" onClick={() => setMobileToolsSheetOpen(false)} />
+          <div aria-label="Matter tools" className="mobile-tools-sheet" role="dialog">
+            <div className="mobile-tools-sheet-handle" />
+            <div className="mobile-tools-sheet-header">
+              <div>
+                <strong>{activeFloatingMatter || 'Select a matter'}</strong>
+                <small>
+                  {activeFloatingMatter
+                    ? 'Quickly jump to any tool for this matter'
+                    : 'Tap a matter below to unlock all tools'}
+                </small>
+              </div>
+              <button aria-label="Close tools" onClick={() => setMobileToolsSheetOpen(false)} type="button">
+                <Icon name="close" size={16} />
+              </button>
+            </div>
+            <div className="mobile-tools-sheet-matters">
+              {matters.map((m) => (
+                <button
+                  className={`mobile-tools-sheet-matter-pill ${activeFloatingMatter === m ? 'active' : ''}`}
+                  key={m}
+                  onClick={() => {
+                    setMatter(m)
+                    setDockMatter(m)
+                  }}
+                  type="button"
+                >
+                  {m}
+                </button>
+              ))}
+            </div>
+            <div className="mobile-tools-sheet-grid">
+              {mobileMatterToolItems.map((item) => (
+                <button
+                  className={`mobile-tools-sheet-item ${item.active ? 'active' : ''}`}
+                  disabled={!activeFloatingMatter}
+                  key={item.id}
+                  onClick={() => {
+                    item.run()
+                    setMobileToolsSheetOpen(false)
+                  }}
+                  type="button"
+                >
+                  <span className="mobile-tools-sheet-icon">
+                    <Icon name={item.icon} size={17} />
+                  </span>
+                  <span className="mobile-tools-sheet-label">{item.label}</span>
+                  {typeof item.badge === 'number' && <span className="mobile-tools-sheet-badge">{item.badge}</span>}
+                </button>
+              ))}
+            </div>
+          </div>
+        </>
+      )}
+
+      <nav aria-label="Mobile navigation" className="mobile-bottom-nav">
+        <button
+          className={isHomeWorkspace ? 'active' : ''}
+          onClick={goHome}
+          type="button"
+        >
+          <Icon name="home" size={18} />
+          <span>Home</span>
+        </button>
+        <button
+          className={activeTool === 'All Matters' || activeTool === 'Overview' || activeTool === 'Documents' ? 'active' : ''}
+          onClick={openAllMatters}
+          type="button"
+        >
+          <Icon name="briefcase" size={18} />
+          <span>Matters</span>
+        </button>
+        <button
+          className={activeTool === 'Global library' ? 'active' : ''}
+          onClick={() => openLibrary('global')}
+          type="button"
+        >
+          <Icon name="library" size={18} />
+          <span>Library</span>
+        </button>
+        <button
+          className={activeTool === 'Playbooks' ? 'active' : ''}
+          onClick={openPlaybooks}
+          type="button"
+        >
+          <Icon name="scale" size={18} />
+          <span>Playbooks</span>
+        </button>
+        <button
+          className={activeTool === 'Notes' ? 'active' : ''}
+          onClick={() => openTool(matterTools[6])}
+          type="button"
+        >
+          <Icon name="note" size={18} />
+          <span>Notes</span>
+        </button>
+        <button
+          className={activeTool === 'Case Tracking Hub' || activeTool === 'Case tracking' ? 'active' : ''}
+          onClick={() => {
+            setActiveTool('Case Tracking Hub')
+            setSidebarOpen(false)
+            setMatterMoreOpen(false)
+          }}
+          type="button"
+        >
+          <Icon name="shield" size={18} />
+          <span>Tracker</span>
+        </button>
+      </nav>
     </div>
               )
 }

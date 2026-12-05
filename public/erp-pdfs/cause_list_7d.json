@@ -1,0 +1,716 @@
+{
+  "days": {
+    "2026-12-08": [],
+    "2026-12-02": [
+      {
+        "id": "cl-02052584122026-2026-12-02",
+        "filNo": "02052584122026",
+        "serialNo": "542",
+        "caseNumber": "MCRC-58412-2026",
+        "caseTitle": "MCRC-58412-2026",
+        "court": "High Court of Madhya Pradesh",
+        "bench": "HON\\'BLE SHRI JUSTICE GAJENDRA SINGH",
+        "hearingDate": "2026-12-02",
+        "stage": "M",
+        "officeReportAvailable": true,
+        "orderDocs": []
+      },
+      {
+        "id": "cl-02011443972025-2026-12-02",
+        "filNo": "02011443972025",
+        "serialNo": "39",
+        "caseNumber": "WP-44397-2025",
+        "caseTitle": "WP-44397-2025",
+        "court": "High Court of Madhya Pradesh",
+        "bench": "HON\\'BLE SHRI JUSTICE SANDEEP N. BHATT",
+        "hearingDate": "2026-12-02",
+        "stage": "M",
+        "officeReportAvailable": true,
+        "orderDocs": [
+          {
+            "name": "WP-44397-2025_2025-11-19_Order.pdf",
+            "detail": "Synced from erp.mphc.gov.in \u2022 Order Sheet (order) \u2022 2025-11-19",
+            "size": "69.3 KB",
+            "sourceUrl": "/erp-pdfs/ea997607880ba8811ba9c841c54ccc5d5a23e34c39be969166af595a91145f33.pdf",
+            "date": "2025-11-19"
+          }
+        ]
+      }
+    ],
+    "2026-12-03": [],
+    "2026-12-01": [
+      {
+        "id": "cl-02011197622026-2026-12-01",
+        "filNo": "02011197622026",
+        "serialNo": "359",
+        "caseNumber": "WP-19762-2026",
+        "caseTitle": "WP-19762-2026",
+        "court": "High Court of Madhya Pradesh",
+        "bench": "HON\\'BLE SHRI JUSTICE VINAY SARAF",
+        "hearingDate": "2026-12-01",
+        "stage": "M",
+        "officeReportAvailable": true,
+        "orderDocs": [
+          {
+            "name": "WP-19762-2026_2026-12-01_Order.pdf",
+            "detail": "Synced from erp.mphc.gov.in \u2022 Order Sheet (order) \u2022 2026-12-01",
+            "size": "68.6 KB",
+            "sourceUrl": "/erp-pdfs/70058c91475bfa92f201daa42e1c98c4ad0305b947991cb37c8926889ec293d4.pdf",
+            "date": "2026-12-01"
+          },
+          {
+            "name": "WP-19762-2026_2026-11-05_Order.pdf",
+            "detail": "Synced from erp.mphc.gov.in \u2022 Order Sheet (order) \u2022 2026-11-05",
+            "size": "69.4 KB",
+            "sourceUrl": "/erp-pdfs/bb92546e169a97dce95d10b70fee3dd9070403b696dc02fd26c993c362d93b99.pdf",
+            "date": "2026-11-05"
+          },
+          {
+            "name": "WP-19762-2026_2026-06-15_Order.pdf",
+            "detail": "Synced from erp.mphc.gov.in \u2022 Order Sheet (order) \u2022 2026-06-15",
+            "size": "69.0 KB",
+            "sourceUrl": "/erp-pdfs/43f9174697d2fdc90a723b0facd9f11d33a722a380b22aa98d9071080f3f51f4.pdf",
+            "date": "2026-06-15"
+          },
+          {
+            "name": "WP-19762-2026_2026-06-03_Order.pdf",
+            "detail": "Synced from erp.mphc.gov.in \u2022 Order Sheet (order) \u2022 2026-06-03",
+            "size": "70.0 KB",
+            "sourceUrl": "/erp-pdfs/0b6665ff49f63353c6c0b8333555ece9aabca7a1aff9331c56d354e52e0aa7ba.pdf",
+            "date": "2026-06-03"
+          }
+        ]
+      },
+      {
+        "id": "cl-02011374802026-2026-12-01",
+        "filNo": "02011374802026",
+        "serialNo": "411",
+        "caseNumber": "WP-37480-2026",
+        "caseTitle": "WP-37480-2026",
+        "court": "High Court of Madhya Pradesh",
+        "bench": "HON\\'BLE SHRI JUSTICE VINAY SARAF",
+        "hearingDate": "2026-12-01",
+        "stage": "M",
+        "officeReportAvailable": true,
+        "orderDocs": [
+          {
+            "name": "WP-37480-2026_2026-12-01_Order.pdf",
+            "detail": "Synced from erp.mphc.gov.in \u2022 Order Sheet (order) \u2022 2026-12-01",
+            "size": "69.4 KB",
+            "sourceUrl": "/erp-pdfs/510427fb83aa063f49fb400a3812bd999e1899c963f92f67ccb347be5b13a602.pdf",
+            "date": "2026-12-01"
+          },
+          {
+            "name": "WP-37480-2026_2026-09-10_Order.pdf",
+            "detail": "Synced from erp.mphc.gov.in \u2022 Order Sheet (order) \u2022 2026-09-10",
+            "size": "70.5 KB",
+            "sourceUrl": "/erp-pdfs/ce6724b944e22a890277479aff06a9d857f997cbcdb8678c6aab93c2ad7bb467.pdf",
+            "date": "2026-09-10"
+          }
+        ]
+      },
+      {
+        "id": "cl-02013005142023-2026-12-01",
+        "filNo": "02013005142023",
+        "serialNo": "81",
+        "caseNumber": "FA-514-2023",
+        "caseTitle": "FA-514-2023",
+        "court": "High Court of Madhya Pradesh",
+        "bench": "HON\\'BLE SHRI JUSTICE RAJENDRA KUMAR VANI",
+        "hearingDate": "2026-12-01",
+        "stage": "M",
+        "officeReportAvailable": true,
+        "orderDocs": [
+          {
+            "name": "FA-514-2023_2026-12-01_Order.pdf",
+            "detail": "Synced from erp.mphc.gov.in \u2022 Order Sheet (order) \u2022 2026-12-01",
+            "size": "68.8 KB",
+            "sourceUrl": "/erp-pdfs/2f1940014079553352b618eb46d2adb194a31ca5d367c04203c36bbd1739a1a3.pdf",
+            "date": "2026-12-01"
+          },
+          {
+            "name": "FA-514-2023_2026-08-17_Order.pdf",
+            "detail": "Synced from erp.mphc.gov.in \u2022 Order Sheet (order) \u2022 2026-08-17",
+            "size": "69.2 KB",
+            "sourceUrl": "/erp-pdfs/eb63508d83fc2fedc318ab9b1d017008c1c7770b80b51dc5765596e775a84ebf.pdf",
+            "date": "2026-08-17"
+          },
+          {
+            "name": "FA-514-2023_2026-03-24_Order.pdf",
+            "detail": "Synced from erp.mphc.gov.in \u2022 Order Sheet (order) \u2022 2026-03-24",
+            "size": "69.3 KB",
+            "sourceUrl": "/erp-pdfs/ceed3dd0f459656f031773775629272d5b08c32cf2cab344e7cc3257df644ca1.pdf",
+            "date": "2026-03-24"
+          },
+          {
+            "name": "FA-514-2023_2025-06-17_Order.pdf",
+            "detail": "Synced from erp.mphc.gov.in \u2022 Order Sheet (order) \u2022 2025-06-17",
+            "size": "70.4 KB",
+            "sourceUrl": "/erp-pdfs/ee721a82b24d330df9b1627cccfc5e9fe6b7886c137b555a68d89d8f4472d342.pdf",
+            "date": "2025-06-17"
+          },
+          {
+            "name": "FA-514-2023_2023-09-27_Order.pdf",
+            "detail": "Synced from erp.mphc.gov.in \u2022 Order Sheet (order) \u2022 2023-09-27",
+            "size": "146.3 KB",
+            "sourceUrl": "/erp-pdfs/69913faf5b9edd08b0020c2017d16a25578f906e320d00cbbe3ec56d0d9a527e.pdf",
+            "date": "2023-09-27"
+          },
+          {
+            "name": "FA-514-2023_2023-03-13_Order.pdf",
+            "detail": "Synced from erp.mphc.gov.in \u2022 Order Sheet (order) \u2022 2023-03-13",
+            "size": "143.9 KB",
+            "sourceUrl": "/erp-pdfs/2ac12ee680d90e40978a0f86947650433687f73fba68a51611a9f068a4edd505.pdf",
+            "date": "2023-03-13"
+          }
+        ]
+      },
+      {
+        "id": "cl-02013003652015-2026-12-01",
+        "filNo": "02013003652015",
+        "serialNo": "434",
+        "caseNumber": "FA-365-2015",
+        "caseTitle": "FA-365-2015",
+        "court": "High Court of Madhya Pradesh",
+        "bench": "HON\\'BLE SHRI JUSTICE RAJENDRA KUMAR VANI",
+        "hearingDate": "2026-12-01",
+        "stage": "F",
+        "officeReportAvailable": true,
+        "orderDocs": [
+          {
+            "name": "FA-365-2015_2026-01-16_Order.pdf",
+            "detail": "Synced from erp.mphc.gov.in \u2022 Order Sheet (order) \u2022 2026-01-16",
+            "size": "69.7 KB",
+            "sourceUrl": "/erp-pdfs/d34217b779cd0cd2eb160759f3bf8d8f9f8cad41e69511781e9f2a912fe66ba1.pdf",
+            "date": "2026-01-16"
+          },
+          {
+            "name": "FA-365-2015_2025-12-12_Order.pdf",
+            "detail": "Synced from erp.mphc.gov.in \u2022 Order Sheet (order) \u2022 2025-12-12",
+            "size": "70.8 KB",
+            "sourceUrl": "/erp-pdfs/6bd026e116880a6558500c0eb1e009e8f75cab2f07fafbc2d8add005cdb29498.pdf",
+            "date": "2025-12-12"
+          },
+          {
+            "name": "FA-365-2015_2025-08-05_Order.pdf",
+            "detail": "Synced from erp.mphc.gov.in \u2022 Order Sheet (order) \u2022 2025-08-05",
+            "size": "69.0 KB",
+            "sourceUrl": "/erp-pdfs/7f19d34711d2fde557c75cb36538fbe2f9fef7bc2fad545a2731726422266914.pdf",
+            "date": "2025-08-05"
+          },
+          {
+            "name": "FA-365-2015_2025-05-02_Order.pdf",
+            "detail": "Synced from erp.mphc.gov.in \u2022 Order Sheet (order) \u2022 2025-05-02",
+            "size": "69.9 KB",
+            "sourceUrl": "/erp-pdfs/8bf95a7558caa326b66d3a54acea76f2e27d23da2d43c09d572f4bdf0dec68f7.pdf",
+            "date": "2025-05-02"
+          },
+          {
+            "name": "FA-365-2015_2025-04-29_Order.pdf",
+            "detail": "Synced from erp.mphc.gov.in \u2022 Order Sheet (order) \u2022 2025-04-29",
+            "size": "69.4 KB",
+            "sourceUrl": "/erp-pdfs/a3fd8a35f90e06b93e31de10d03d91d148db2dd123d8c463e038bb6653e5c850.pdf",
+            "date": "2025-04-29"
+          },
+          {
+            "name": "FA-365-2015_2025-03-17_Order.pdf",
+            "detail": "Synced from erp.mphc.gov.in \u2022 Order Sheet (order) \u2022 2025-03-17",
+            "size": "69.3 KB",
+            "sourceUrl": "/erp-pdfs/765059a36287472438ca6e4eae8ab53c51a3dfe426c56755b1d9a18c5cd035ee.pdf",
+            "date": "2025-03-17"
+          },
+          {
+            "name": "FA-365-2015_2025-02-19_Order.pdf",
+            "detail": "Synced from erp.mphc.gov.in \u2022 Order Sheet (order) \u2022 2025-02-19",
+            "size": "71.8 KB",
+            "sourceUrl": "/erp-pdfs/15f0b34ce027e8f4e744a5c51f386eae889a8b03ad75413215c9e6da22034566.pdf",
+            "date": "2025-02-19"
+          },
+          {
+            "name": "FA-365-2015_2025-02-17_Order.pdf",
+            "detail": "Synced from erp.mphc.gov.in \u2022 Order Sheet (order) \u2022 2025-02-17",
+            "size": "69.3 KB",
+            "sourceUrl": "/erp-pdfs/8256e93dd7465592e3623ee710a5cc2e83ddf2c992ddc93146336fa1d8ffade5.pdf",
+            "date": "2025-02-17"
+          },
+          {
+            "name": "FA-365-2015_2025-02-10_Order.pdf",
+            "detail": "Synced from erp.mphc.gov.in \u2022 Order Sheet (order) \u2022 2025-02-10",
+            "size": "69.6 KB",
+            "sourceUrl": "/erp-pdfs/99d6dc870ca66da03df79c14e45224d8e687d487b1e392edbba0e406d4b8896c.pdf",
+            "date": "2025-02-10"
+          },
+          {
+            "name": "FA-365-2015_2025-02-04_Order.pdf",
+            "detail": "Synced from erp.mphc.gov.in \u2022 Order Sheet (order) \u2022 2025-02-04",
+            "size": "68.9 KB",
+            "sourceUrl": "/erp-pdfs/248a2ad1f15b2ebc77709089a5d4460bf862d7bffb07d97ce480703ab19afa17.pdf",
+            "date": "2025-02-04"
+          },
+          {
+            "name": "FA-365-2015_2025-01-20_Order.pdf",
+            "detail": "Synced from erp.mphc.gov.in \u2022 Order Sheet (order) \u2022 2025-01-20",
+            "size": "68.2 KB",
+            "sourceUrl": "/erp-pdfs/7f95c5ad13c924e63dea2e492bfaaf8e2005151d46105a28d7d90a8c25cebc08.pdf",
+            "date": "2025-01-20"
+          },
+          {
+            "name": "FA-365-2015_2023-01-27_Order.pdf",
+            "detail": "Synced from erp.mphc.gov.in \u2022 Order Sheet (order) \u2022 2023-01-27",
+            "size": "137.1 KB",
+            "sourceUrl": "/erp-pdfs/6d23d9efc256c511c90010d4635fd09b015a21fcc0f6adf58c56dbfe9a094a4d.pdf",
+            "date": "2023-01-27"
+          },
+          {
+            "name": "FA-365-2015_2016-09-12_Order.pdf",
+            "detail": "Synced from erp.mphc.gov.in \u2022 Order Sheet (order) \u2022 2016-09-12",
+            "size": "55.6 KB",
+            "sourceUrl": "/erp-pdfs/3007e5a979d4c7228033290f356b9579c58ef646515f1e22bc49a9f747df521e.pdf",
+            "date": "2016-09-12"
+          },
+          {
+            "name": "FA-365-2015_2016-09-06_Order.pdf",
+            "detail": "Synced from erp.mphc.gov.in \u2022 Order Sheet (order) \u2022 2016-09-06",
+            "size": "142.8 KB",
+            "sourceUrl": "/erp-pdfs/c689f7ab1da363fdd9514c633afb19f8f374f5442988bea99b435bff76a7f98e.pdf",
+            "date": "2016-09-06"
+          },
+          {
+            "name": "FA-365-2015_2016-08-23_Order.pdf",
+            "detail": "Synced from erp.mphc.gov.in \u2022 Order Sheet (order) \u2022 2016-08-23",
+            "size": "31.0 KB",
+            "sourceUrl": "/erp-pdfs/54e7a870caaa8c21e52d749fcdfb91d491be3fb490bb7d7e1e6a0c2cf846a464.pdf",
+            "date": "2016-08-23"
+          },
+          {
+            "name": "FA-365-2015_2016-07-16_Order.pdf",
+            "detail": "Synced from erp.mphc.gov.in \u2022 Order Sheet (order) \u2022 2016-07-16",
+            "size": "143.0 KB",
+            "sourceUrl": "/erp-pdfs/dd0ce66c06a7f6b0c6f97adad2169100a3c010d312a34e680c35980b71715e73.pdf",
+            "date": "2016-07-16"
+          },
+          {
+            "name": "FA-365-2015_2016-05-06_Order.pdf",
+            "detail": "Synced from erp.mphc.gov.in \u2022 Order Sheet (order) \u2022 2016-05-06",
+            "size": "143.1 KB",
+            "sourceUrl": "/erp-pdfs/cc68892e16028437a764ddc52106369a231de54d9ea57f2c65deaca11c310454.pdf",
+            "date": "2016-05-06"
+          },
+          {
+            "name": "FA-365-2015_2016-04-06_Order.pdf",
+            "detail": "Synced from erp.mphc.gov.in \u2022 Order Sheet (order) \u2022 2016-04-06",
+            "size": "142.9 KB",
+            "sourceUrl": "/erp-pdfs/afc18c296d9efbbe405bfee6187200f5aba5dbba70ea22c27c9c5206c7ca6fab.pdf",
+            "date": "2016-04-06"
+          },
+          {
+            "name": "FA-365-2015_2016-02-05_Order.pdf",
+            "detail": "Synced from erp.mphc.gov.in \u2022 Order Sheet (order) \u2022 2016-02-05",
+            "size": "32.1 KB",
+            "sourceUrl": "/erp-pdfs/ac76aced1e789bf1ceb5c57b477f3e6779515e804168452271b7260f909fe46d.pdf",
+            "date": "2016-02-05"
+          },
+          {
+            "name": "FA-365-2015_2015-10-30_Order.pdf",
+            "detail": "Synced from erp.mphc.gov.in \u2022 Order Sheet (order) \u2022 2015-10-30",
+            "size": "157.0 KB",
+            "sourceUrl": "/erp-pdfs/502a11c5573d33da1ca376b3deb498d48a5431bd333e556307affccbd2997e70.pdf",
+            "date": "2015-10-30"
+          },
+          {
+            "name": "FA-365-2015_2015-10-05_Order.pdf",
+            "detail": "Synced from erp.mphc.gov.in \u2022 Order Sheet (order) \u2022 2015-10-05",
+            "size": "52.6 KB",
+            "sourceUrl": "/erp-pdfs/36d8744422767d025589c5a8660a56a8c8d5f4b5e624577e895bf801de8b6165.pdf",
+            "date": "2015-10-05"
+          },
+          {
+            "name": "FA-365-2015_2015-07-20_Order.pdf",
+            "detail": "Synced from erp.mphc.gov.in \u2022 Order Sheet (order) \u2022 2015-07-20",
+            "size": "36.5 KB",
+            "sourceUrl": "/erp-pdfs/5da8953b178852dc6f55881b9a124f971adc9a7f133cf90b60a8d3569612ebc9.pdf",
+            "date": "2015-07-20"
+          },
+          {
+            "name": "FA-365-2015_2016-09-12_Order.pdf",
+            "detail": "Synced from erp.mphc.gov.in \u2022 Order Sheet (scanned_order) \u2022 2016-09-12",
+            "size": "33.0 KB",
+            "sourceUrl": "/erp-pdfs/dba5342fc3c5c5cde829a384847634fcd92ac3dfccfc5d93e5da8955f9134158.pdf",
+            "date": "2016-09-12"
+          },
+          {
+            "name": "FA-365-2015_2016-09-06_Order.pdf",
+            "detail": "Synced from erp.mphc.gov.in \u2022 Order Sheet (scanned_order) \u2022 2016-09-06",
+            "size": "22.7 KB",
+            "sourceUrl": "/erp-pdfs/68c91c81fd501c6252e0609e2e76e80273aada6f52ef6fadf3892bbc9e22e871.pdf",
+            "date": "2016-09-06"
+          },
+          {
+            "name": "FA-365-2015_2016-08-23_Order.pdf",
+            "detail": "Synced from erp.mphc.gov.in \u2022 Order Sheet (scanned_order) \u2022 2016-08-23",
+            "size": "22.3 KB",
+            "sourceUrl": "/erp-pdfs/4e453ca6ec160db51fd92e579d6e38be9bcf3d82b0ec4a810d5847a1315bc825.pdf",
+            "date": "2016-08-23"
+          },
+          {
+            "name": "FA-365-2015_2016-07-16_Order.pdf",
+            "detail": "Synced from erp.mphc.gov.in \u2022 Order Sheet (scanned_order) \u2022 2016-07-16",
+            "size": "26.9 KB",
+            "sourceUrl": "/erp-pdfs/b846518af85dfc83919f33b1549bdb9b251fe969855a321381fe820fee24abf7.pdf",
+            "date": "2016-07-16"
+          },
+          {
+            "name": "FA-365-2015_2016-05-06_Order.pdf",
+            "detail": "Synced from erp.mphc.gov.in \u2022 Order Sheet (scanned_order) \u2022 2016-05-06",
+            "size": "28.6 KB",
+            "sourceUrl": "/erp-pdfs/24a926bea5a76056385075b7c393dcedcf9966ebbc497f9eb1d056f4410e898b.pdf",
+            "date": "2016-05-06"
+          },
+          {
+            "name": "FA-365-2015_2016-04-06_Order.pdf",
+            "detail": "Synced from erp.mphc.gov.in \u2022 Order Sheet (scanned_order) \u2022 2016-04-06",
+            "size": "24.9 KB",
+            "sourceUrl": "/erp-pdfs/2b42c76378ce16662efdeacb54c5596b718e16ac2572d6be7f833b8c5fc202f3.pdf",
+            "date": "2016-04-06"
+          },
+          {
+            "name": "FA-365-2015_2016-02-05_Order.pdf",
+            "detail": "Synced from erp.mphc.gov.in \u2022 Order Sheet (scanned_order) \u2022 2016-02-05",
+            "size": "30.3 KB",
+            "sourceUrl": "/erp-pdfs/e1bcdbf377302a477b2cf9a0101e7969d8e53eb1a461908fb221c9865cea0989.pdf",
+            "date": "2016-02-05"
+          },
+          {
+            "name": "FA-365-2015_2015-10-30_Order.pdf",
+            "detail": "Synced from erp.mphc.gov.in \u2022 Order Sheet (scanned_order) \u2022 2015-10-30",
+            "size": "28.6 KB",
+            "sourceUrl": "/erp-pdfs/efb3bb53f82449d6eb55d2c4a27ab23a8055fce9c2af1c774856d903b0929d64.pdf",
+            "date": "2015-10-30"
+          },
+          {
+            "name": "FA-365-2015_2015-10-05_Order.pdf",
+            "detail": "Synced from erp.mphc.gov.in \u2022 Order Sheet (scanned_order) \u2022 2015-10-05",
+            "size": "34.7 KB",
+            "sourceUrl": "/erp-pdfs/c8850081fda881c392b10d28e4545fc316aab137d2b7df3cea5c22ee73500e64.pdf",
+            "date": "2015-10-05"
+          },
+          {
+            "name": "FA-365-2015_2015-07-20_Order.pdf",
+            "detail": "Synced from erp.mphc.gov.in \u2022 Order Sheet (scanned_order) \u2022 2015-07-20",
+            "size": "35.4 KB",
+            "sourceUrl": "/erp-pdfs/7e7921f84187c276ee825e7230aa2fd00ec15ea57dbaef7e36bcf599de8e91c0.pdf",
+            "date": "2015-07-20"
+          },
+          {
+            "name": "FA-365-2015_2015-06-17_Order.pdf",
+            "detail": "Synced from erp.mphc.gov.in \u2022 Order Sheet (scanned_order) \u2022 2015-06-17",
+            "size": "26.2 KB",
+            "sourceUrl": "/erp-pdfs/7997f9e545d13e8532199ecf9e1ac6ef78c5923010122771ffc8892e349ed1cc.pdf",
+            "date": "2015-06-17"
+          },
+          {
+            "name": "FA-365-2015_2015-04-25_Order.pdf",
+            "detail": "Synced from erp.mphc.gov.in \u2022 Order Sheet (scanned_order) \u2022 2015-04-25",
+            "size": "36.5 KB",
+            "sourceUrl": "/erp-pdfs/15c79b577c54f6293dc815275d231e4aa951dbf78178b6a8b29a1e3c2c469dcc.pdf",
+            "date": "2015-04-25"
+          },
+          {
+            "name": "FA-365-2015_2015-04-09_Order.pdf",
+            "detail": "Synced from erp.mphc.gov.in \u2022 Order Sheet (scanned_order) \u2022 2015-04-09",
+            "size": "45.7 KB",
+            "sourceUrl": "/erp-pdfs/36fed22379167e2b01d01d45f3f458a3f0b4c4ab67ef9b590a2a09d9ea2e02bf.pdf",
+            "date": "2015-04-09"
+          }
+        ]
+      },
+      {
+        "id": "cl-02052234902026-2026-12-01",
+        "filNo": "02052234902026",
+        "serialNo": "103",
+        "caseNumber": "MCRC-23490-2026",
+        "caseTitle": "MCRC-23490-2026",
+        "court": "High Court of Madhya Pradesh",
+        "bench": "HON\\'BLE SHRI JUSTICE GAJENDRA SINGH",
+        "hearingDate": "2026-12-01",
+        "stage": "M",
+        "officeReportAvailable": true,
+        "orderDocs": [
+          {
+            "name": "MCRC-23490-2026_2026-12-01_Order.pdf",
+            "detail": "Synced from erp.mphc.gov.in \u2022 Order Sheet (order) \u2022 2026-12-01",
+            "size": "68.9 KB",
+            "sourceUrl": "/erp-pdfs/3103be3ff09e990afbdfafc45ccae68fc0106a1e2131e74b825278db60c1c940.pdf",
+            "date": "2026-12-01"
+          },
+          {
+            "name": "MCRC-23490-2026_2026-11-16_Order.pdf",
+            "detail": "Synced from erp.mphc.gov.in \u2022 Order Sheet (order) \u2022 2026-11-16",
+            "size": "68.4 KB",
+            "sourceUrl": "/erp-pdfs/bb55b2e4bae275ab04314ac2e927e9cc273e17bcd762446c2dab0c2eaef66747.pdf",
+            "date": "2026-11-16"
+          },
+          {
+            "name": "MCRC-23490-2026_2026-10-15_Order.pdf",
+            "detail": "Synced from erp.mphc.gov.in \u2022 Order Sheet (order) \u2022 2026-10-15",
+            "size": "68.8 KB",
+            "sourceUrl": "/erp-pdfs/792d0886074550acdf60f2d57cf33f4d069ea1b12a1b5cdec7716b0fad9f1b6f.pdf",
+            "date": "2026-10-15"
+          },
+          {
+            "name": "MCRC-23490-2026_2026-09-19_Order.pdf",
+            "detail": "Synced from erp.mphc.gov.in \u2022 Order Sheet (order) \u2022 2026-09-19",
+            "size": "68.4 KB",
+            "sourceUrl": "/erp-pdfs/afd363a731869ef4d42be7b0e582ad6d240f57ddba3fb97e9ca60ea48ba0ca28.pdf",
+            "date": "2026-09-19"
+          },
+          {
+            "name": "MCRC-23490-2026_2026-09-07_Order.pdf",
+            "detail": "Synced from erp.mphc.gov.in \u2022 Order Sheet (order) \u2022 2026-09-07",
+            "size": "68.9 KB",
+            "sourceUrl": "/erp-pdfs/cc1112dccb2072946dd429a8a3136c05875406d64035fae849ac29f1ec9814a7.pdf",
+            "date": "2026-09-07"
+          },
+          {
+            "name": "MCRC-23490-2026_2026-08-24_Order.pdf",
+            "detail": "Synced from erp.mphc.gov.in \u2022 Order Sheet (order) \u2022 2026-08-24",
+            "size": "67.6 KB",
+            "sourceUrl": "/erp-pdfs/d5cd67b591c7cd4700c2967bd6ee62a1510c5eca418b3a1ab0383b1ddd0c0102.pdf",
+            "date": "2026-08-24"
+          },
+          {
+            "name": "MCRC-23490-2026_2026-08-17_Order.pdf",
+            "detail": "Synced from erp.mphc.gov.in \u2022 Order Sheet (order) \u2022 2026-08-17",
+            "size": "68.8 KB",
+            "sourceUrl": "/erp-pdfs/3fbeeda1e86ae5394a33a0338215fc5de17c2ebb7476b061e57b75fcb36a4e87.pdf",
+            "date": "2026-08-17"
+          },
+          {
+            "name": "MCRC-23490-2026_2026-08-04_Order.pdf",
+            "detail": "Synced from erp.mphc.gov.in \u2022 Order Sheet (order) \u2022 2026-08-04",
+            "size": "68.7 KB",
+            "sourceUrl": "/erp-pdfs/127bbcacc2c6366f5d1972b76533da5527a246a89dd58d3a2d40acad65d8eda0.pdf",
+            "date": "2026-08-04"
+          },
+          {
+            "name": "MCRC-23490-2026_2026-07-24_Order.pdf",
+            "detail": "Synced from erp.mphc.gov.in \u2022 Order Sheet (order) \u2022 2026-07-24",
+            "size": "69.1 KB",
+            "sourceUrl": "/erp-pdfs/85ab173b901a89d56691e46dab8aab02f11b161f0e7d9af36967a09cd7a59f86.pdf",
+            "date": "2026-07-24"
+          }
+        ]
+      },
+      {
+        "id": "cl-02052200452026-2026-12-01",
+        "filNo": "02052200452026",
+        "serialNo": "103",
+        "caseNumber": "103.1 MCRC-20045-2026",
+        "caseTitle": "103.1 MCRC-20045-2026",
+        "court": "High Court of Madhya Pradesh",
+        "bench": "HON\\'BLE SHRI JUSTICE GAJENDRA SINGH",
+        "hearingDate": "2026-12-01",
+        "stage": "M",
+        "officeReportAvailable": true,
+        "orderDocs": [
+          {
+            "name": "103.1 MCRC-20045-2026_2026-12-01_Order.pdf",
+            "detail": "Synced from erp.mphc.gov.in \u2022 Order Sheet (order) \u2022 2026-12-01",
+            "size": "68.7 KB",
+            "sourceUrl": "/erp-pdfs/06f0d5a5fe97a3d9a8222cb155e1c494aed3488d994081ae423b8fa5f8a899ea.pdf",
+            "date": "2026-12-01"
+          },
+          {
+            "name": "103.1 MCRC-20045-2026_2026-11-16_Order.pdf",
+            "detail": "Synced from erp.mphc.gov.in \u2022 Order Sheet (order) \u2022 2026-11-16",
+            "size": "68.7 KB",
+            "sourceUrl": "/erp-pdfs/12b5397fce965ce644fdf95b7bd651be1f14903ea1cd2ac822f1944cb02dfbee.pdf",
+            "date": "2026-11-16"
+          },
+          {
+            "name": "103.1 MCRC-20045-2026_2026-10-15_Order.pdf",
+            "detail": "Synced from erp.mphc.gov.in \u2022 Order Sheet (order) \u2022 2026-10-15",
+            "size": "68.8 KB",
+            "sourceUrl": "/erp-pdfs/9173255f6120c658160e53f2f87fe20399e3afc0b29f3896812029055fe028b8.pdf",
+            "date": "2026-10-15"
+          },
+          {
+            "name": "103.1 MCRC-20045-2026_2026-09-19_Order.pdf",
+            "detail": "Synced from erp.mphc.gov.in \u2022 Order Sheet (order) \u2022 2026-09-19",
+            "size": "68.4 KB",
+            "sourceUrl": "/erp-pdfs/a08771ea66563fe687e51c7459fd108c2152c917baa2dd9ea027f47e334a6d8a.pdf",
+            "date": "2026-09-19"
+          },
+          {
+            "name": "103.1 MCRC-20045-2026_2026-09-07_Order.pdf",
+            "detail": "Synced from erp.mphc.gov.in \u2022 Order Sheet (order) \u2022 2026-09-07",
+            "size": "68.1 KB",
+            "sourceUrl": "/erp-pdfs/4cb0fecdbb11ac539c9a85e143bb6ad154ece9946badb705672dc8058b66309f.pdf",
+            "date": "2026-09-07"
+          },
+          {
+            "name": "103.1 MCRC-20045-2026_2026-08-24_Order.pdf",
+            "detail": "Synced from erp.mphc.gov.in \u2022 Order Sheet (order) \u2022 2026-08-24",
+            "size": "67.4 KB",
+            "sourceUrl": "/erp-pdfs/63a08f3678f67725a7378e87fd8fbe24622ca49a74e5905f1c32056e03ee7673.pdf",
+            "date": "2026-08-24"
+          },
+          {
+            "name": "103.1 MCRC-20045-2026_2026-08-17_Order.pdf",
+            "detail": "Synced from erp.mphc.gov.in \u2022 Order Sheet (order) \u2022 2026-08-17",
+            "size": "68.7 KB",
+            "sourceUrl": "/erp-pdfs/1bf4623f3d3186df95d315b63ea9cb0eb99570673ed16413d34020efa0b15d7e.pdf",
+            "date": "2026-08-17"
+          },
+          {
+            "name": "103.1 MCRC-20045-2026_2026-08-04_Order.pdf",
+            "detail": "Synced from erp.mphc.gov.in \u2022 Order Sheet (order) \u2022 2026-08-04",
+            "size": "68.7 KB",
+            "sourceUrl": "/erp-pdfs/4f348e7b764c665fe6fe95755dc30fbed318d32e48ceae90a334bc723dc5d33f.pdf",
+            "date": "2026-08-04"
+          }
+        ]
+      },
+      {
+        "id": "cl-02052234752026-2026-12-01",
+        "filNo": "02052234752026",
+        "serialNo": "103",
+        "caseNumber": "103.2 MCRC-23475-2026",
+        "caseTitle": "103.2 MCRC-23475-2026",
+        "court": "High Court of Madhya Pradesh",
+        "bench": "HON\\'BLE SHRI JUSTICE GAJENDRA SINGH",
+        "hearingDate": "2026-12-01",
+        "stage": "M",
+        "officeReportAvailable": true,
+        "orderDocs": [
+          {
+            "name": "103.2 MCRC-23475-2026_2026-12-01_Order.pdf",
+            "detail": "Synced from erp.mphc.gov.in \u2022 Order Sheet (order) \u2022 2026-12-01",
+            "size": "68.7 KB",
+            "sourceUrl": "/erp-pdfs/9a50bb8edeb9a5a9ff67d1424bbba124998c2403108a1190467491f5e1e34336.pdf",
+            "date": "2026-12-01"
+          },
+          {
+            "name": "103.2 MCRC-23475-2026_2026-11-16_Order.pdf",
+            "detail": "Synced from erp.mphc.gov.in \u2022 Order Sheet (order) \u2022 2026-11-16",
+            "size": "68.6 KB",
+            "sourceUrl": "/erp-pdfs/dc25b6da714b509a677137699dd22851fa8e799358003a63b5fe03e5a2af32c3.pdf",
+            "date": "2026-11-16"
+          },
+          {
+            "name": "103.2 MCRC-23475-2026_2026-10-15_Order.pdf",
+            "detail": "Synced from erp.mphc.gov.in \u2022 Order Sheet (order) \u2022 2026-10-15",
+            "size": "68.8 KB",
+            "sourceUrl": "/erp-pdfs/c1572762e9e7ce6ed3fd4f9f5f8cd3689760164620ff4418da987e6c00c01017.pdf",
+            "date": "2026-10-15"
+          },
+          {
+            "name": "103.2 MCRC-23475-2026_2026-09-19_Order.pdf",
+            "detail": "Synced from erp.mphc.gov.in \u2022 Order Sheet (order) \u2022 2026-09-19",
+            "size": "68.4 KB",
+            "sourceUrl": "/erp-pdfs/405372bad9c6b96f752f131eca37e8552c862fcad1e71681a21a1add9071f0a4.pdf",
+            "date": "2026-09-19"
+          },
+          {
+            "name": "103.2 MCRC-23475-2026_2026-09-07_Order.pdf",
+            "detail": "Synced from erp.mphc.gov.in \u2022 Order Sheet (order) \u2022 2026-09-07",
+            "size": "68.3 KB",
+            "sourceUrl": "/erp-pdfs/b844c564a23767f0c3203f59ce61e203b5adc7d32200208a528c523384be1f2d.pdf",
+            "date": "2026-09-07"
+          },
+          {
+            "name": "103.2 MCRC-23475-2026_2026-08-24_Order.pdf",
+            "detail": "Synced from erp.mphc.gov.in \u2022 Order Sheet (order) \u2022 2026-08-24",
+            "size": "67.7 KB",
+            "sourceUrl": "/erp-pdfs/ed93c495c99e4aede110294c32f845fcad9756810fea862d88b8f833751b15a2.pdf",
+            "date": "2026-08-24"
+          },
+          {
+            "name": "103.2 MCRC-23475-2026_2026-08-17_Order.pdf",
+            "detail": "Synced from erp.mphc.gov.in \u2022 Order Sheet (order) \u2022 2026-08-17",
+            "size": "75.8 KB",
+            "sourceUrl": "/erp-pdfs/d7079dce619e240158c5f2e50cb58eb5a1f333ba9d1df4f9a819f9a6d8c77bb5.pdf",
+            "date": "2026-08-17"
+          },
+          {
+            "name": "103.2 MCRC-23475-2026_2026-08-04_Order.pdf",
+            "detail": "Synced from erp.mphc.gov.in \u2022 Order Sheet (order) \u2022 2026-08-04",
+            "size": "68.7 KB",
+            "sourceUrl": "/erp-pdfs/5422f91489571af2f29c54645dd6f5b8b8957e118d5f6d0f2aca84f406437bfa.pdf",
+            "date": "2026-08-04"
+          }
+        ]
+      }
+    ],
+    "2026-11-30": [],
+    "2026-11-29": [],
+    "2026-11-28": [],
+    "2026-11-27": [],
+    "2026-11-26": [
+      {
+        "id": "cl-01011256632026-2026-11-26",
+        "filNo": "01011256632026",
+        "serialNo": "15",
+        "caseNumber": "WP-25663-2026",
+        "caseTitle": "WP-25663-2026",
+        "court": "High Court of Madhya Pradesh",
+        "bench": "HON\\'BLE THE CHIEF JUSTICE and HON\\'BLE SHRI JUSTICE VIVEK JAIN",
+        "hearingDate": "2026-11-26",
+        "stage": "M",
+        "officeReportAvailable": true,
+        "orderDocs": [
+          {
+            "name": "WP-25663-2026_2026-10-27_Order.pdf",
+            "detail": "Synced from erp.mphc.gov.in \u2022 Order Sheet (order) \u2022 2026-10-27",
+            "size": "70.9 KB",
+            "sourceUrl": "/erp-pdfs/14708de99232c3af78f5b3b2c4203cf7863453576bb797ec3ab192e70fc6f3c2.pdf",
+            "date": "2026-10-27"
+          },
+          {
+            "name": "WP-25663-2026_2026-10-26_Order.pdf",
+            "detail": "Synced from erp.mphc.gov.in \u2022 Order Sheet (scanned_order) \u2022 2026-10-26",
+            "size": "92.0 KB",
+            "sourceUrl": "/erp-pdfs/e5f7fa6b772c0d14b54f8a51323bc06929398446a68ff74bb32eaf854742a47c.pdf",
+            "date": "2026-10-26"
+          }
+        ]
+      },
+      {
+        "id": "cl-02011279222026-2026-11-26",
+        "filNo": "02011279222026",
+        "serialNo": "603",
+        "caseNumber": "WP-27922-2026",
+        "caseTitle": "WP-27922-2026",
+        "court": "High Court of Madhya Pradesh",
+        "bench": "HON\\'BLE SHRI JUSTICE VINAY SARAF",
+        "hearingDate": "2026-11-26",
+        "stage": "M",
+        "officeReportAvailable": true,
+        "orderDocs": [
+          {
+            "name": "WP-27922-2026_2026-11-26_Order.pdf",
+            "detail": "Synced from erp.mphc.gov.in \u2022 Order Sheet (order) \u2022 2026-11-26",
+            "size": "76.4 KB",
+            "sourceUrl": "/erp-pdfs/52e0fcfcf0f623b9aabfe5c3b906114b23f7310657093a5a1e519e09542e9013.pdf",
+            "date": "2026-11-26"
+          },
+          {
+            "name": "WP-27922-2026_2026-09-24_Order.pdf",
+            "detail": "Synced from erp.mphc.gov.in \u2022 Order Sheet (order) \u2022 2026-09-24",
+            "size": "109.9 KB",
+            "sourceUrl": "/erp-pdfs/df5fe2602126097bddcf592f0843f6a21a0ad284742c6e2f5f75d1df4511a277.pdf",
+            "date": "2026-09-24"
+          },
+          {
+            "name": "WP-27922-2026_2026-08-07_Order.pdf",
+            "detail": "Synced from erp.mphc.gov.in \u2022 Order Sheet (order) \u2022 2026-08-07",
+            "size": "142.3 KB",
+            "sourceUrl": "/erp-pdfs/9b4e4ccdd618273b4ca9017e45dadbe102a10faba76bf1f11f2900bca05a987e.pdf",
+            "date": "2026-08-07"
+          }
+        ]
+      }
+    ]
+  },
+  "updatedAt": "2026-12-02T03:01:28.827396"
+}

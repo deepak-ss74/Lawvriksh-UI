@@ -536,8 +536,9 @@ export function ErpIntegrationModal({
   const [erpUrl, setErpUrl] = useState(initialUrl || 'https://erp.mphc.gov.in/login')
   const [userId, setUserId] = useState(initialUserId || '')
   const [password, setPassword] = useState('')
-  const [syncOptions, setSyncOptions] = useState<ErpSyncOptions>(initialSyncOptions)
-  const [roleScope, setRoleScope] = useState<ErpRoleScope>(initialRoleScope)
+  const [syncOptions] = useState<ErpSyncOptions>(initialSyncOptions)
+  const [roleScope] = useState<ErpRoleScope>(initialRoleScope)
+  const [autoLogin, setAutoLogin] = useState(true)
   const [loading, setLoading] = useState(false)
   const [statusMessage, setStatusMessage] = useState<{
     type: 'success' | 'error' | 'info'
@@ -571,6 +572,19 @@ export function ErpIntegrationModal({
           text: data.message || 'Unable to connect to ERP portal.',
         })
         return
+      }
+
+      try {
+        if (autoLogin) {
+          window.localStorage.setItem(
+            'lawvriksh-erp-creds',
+            JSON.stringify({ erpUrl, userId, password, autoLogin: true }),
+          )
+        } else {
+          window.localStorage.removeItem('lawvriksh-erp-creds')
+        }
+      } catch {
+        // ignore storage errors
       }
 
       setPassword('')
@@ -655,21 +669,15 @@ export function ErpIntegrationModal({
       role="dialog"
     >
       <div className="max-h-[90vh] w-full max-w-[620px] overflow-y-auto rounded-2xl border border-[#ddd7cd] bg-[#fbf8f2] p-6 text-[#1a1917] shadow-2xl">
-        <div className="flex items-start justify-between gap-4 border-b border-[#e4dfd5] pb-4">
-          <div>
-            <div className="flex items-center gap-2">
-              <span className="inline-flex h-2.5 w-2.5 rounded-full bg-[#a64927]" />
-              <span className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#8c8273]">
-                Firm Workspace • ERP &amp; Portal Connector
-              </span>
-            </div>
-            <h2 className="mt-1 text-xl font-semibold tracking-tight text-[#1a1917]">
-              Connect Your ERP System
+        <div className="flex items-center justify-between gap-4 border-b border-[#e4dfd5] pb-3.5">
+          <div className="flex items-center gap-2">
+            <span
+              className={`erp-status-dot ${connected ? 'online' : ''}`}
+              title={connected ? 'Connected & Auto-Syncing' : 'Disconnected / Login Required'}
+            />
+            <h2 className="text-lg font-semibold tracking-tight text-[#1a1917]">
+              ERP Portal Connector
             </h2>
-            <p className="mt-1 text-xs text-[#6f685d]">
-              Fetch Cause List, My Cases, and Case Tracker updates from your ERP. Documents stay in
-              ERP Management until you import selected cases into Matters.
-            </p>
           </div>
           <button
             aria-label="Close ERP settings"
@@ -707,21 +715,6 @@ export function ErpIntegrationModal({
         )}
 
         <form className="mt-4 space-y-4" onSubmit={handleConnect}>
-          <div>
-            <label className="block text-xs font-semibold text-[#38332b]" htmlFor="erp-url">
-              ERP Login URL
-            </label>
-            <input
-              className="mt-1 w-full rounded-xl border border-[#ddd7cd] bg-white px-3 py-2 text-sm text-[#1a1917] outline-none focus:border-[#a64927]"
-              id="erp-url"
-              onChange={(e) => setErpUrl(e.target.value)}
-              placeholder="https://erp.mphc.gov.in/login"
-              required
-              type="url"
-              value={erpUrl}
-            />
-          </div>
-
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
               <label className="block text-xs font-semibold text-[#38332b]" htmlFor="erp-userid">
@@ -756,73 +749,20 @@ export function ErpIntegrationModal({
           </div>
 
           <div className="rounded-xl border border-[#e4dfd5] bg-white p-3.5">
-            <div className="text-xs font-semibold text-[#1a1917]">Sync Scope</div>
-            <div className="mt-2.5 grid grid-cols-1 gap-2 sm:grid-cols-2">
-              <label className="flex items-center gap-2 text-xs text-[#38332b]">
-                <input
-                  checked={syncOptions.syncMatters}
-                  onChange={(e) =>
-                    setSyncOptions((prev) => ({ ...prev, syncMatters: e.target.checked }))
-                  }
-                  type="checkbox"
-                />
-                <span>My Cases &amp; Cause List</span>
-              </label>
-              <label className="flex items-center gap-2 text-xs text-[#38332b]">
-                <input
-                  checked={syncOptions.syncDocuments}
-                  onChange={(e) =>
-                    setSyncOptions((prev) => ({ ...prev, syncDocuments: e.target.checked }))
-                  }
-                  type="checkbox"
-                />
-                <span>Order Sheets &amp; SOPs (on Import)</span>
-              </label>
-              <label className="flex items-center gap-2 text-xs text-[#38332b]">
-                <input
-                  checked={syncOptions.syncHearings}
-                  onChange={(e) =>
-                    setSyncOptions((prev) => ({ ...prev, syncHearings: e.target.checked }))
-                  }
-                  type="checkbox"
-                />
-                <span>Case Tracker &amp; Hearing Dates</span>
-              </label>
-              <label className="flex items-center gap-2 text-xs text-[#38332b]">
-                <input
-                  checked={syncOptions.enableTimeEntry}
-                  onChange={(e) =>
-                    setSyncOptions((prev) => ({ ...prev, enableTimeEntry: e.target.checked }))
-                  }
-                  type="checkbox"
-                />
-                <span>1-Click Time Entry Push</span>
-              </label>
-            </div>
-          </div>
-
-          <div className="rounded-xl border border-[#e4dfd5] bg-white p-3.5">
-            <div className="text-xs font-semibold text-[#1a1917]">Role &amp; Permission Mirroring</div>
-            <div className="mt-2 flex flex-wrap gap-3">
-              <label className="flex items-center gap-2 text-xs text-[#38332b]">
-                <input
-                  checked={roleScope === 'firm-admin'}
-                  name="erp-role-scope"
-                  onChange={() => setRoleScope('firm-admin')}
-                  type="radio"
-                />
-                <span>Firm Admin (All ERP Cases)</span>
-              </label>
-              <label className="flex items-center gap-2 text-xs text-[#38332b]">
-                <input
-                  checked={roleScope === 'associate'}
-                  name="erp-role-scope"
-                  onChange={() => setRoleScope('associate')}
-                  type="radio"
-                />
-                <span>Associate (Assigned Cases Only)</span>
-              </label>
-            </div>
+            <label className="flex cursor-pointer items-start gap-2.5 text-xs text-[#38332b]">
+              <input
+                checked={autoLogin}
+                className="mt-0.5"
+                onChange={(e) => setAutoLogin(e.target.checked)}
+                type="checkbox"
+              />
+              <span>
+                <strong className="block text-[#1a1917]">Automatically Login &amp; Auto-Sync ERP</strong>
+                <span className="text-[#6f685d]">
+                  Keep this ERP session authorized for automatic background case &amp; cause-list updates.
+                </span>
+              </span>
+            </label>
           </div>
 
           {statusMessage && (
